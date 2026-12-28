@@ -6,6 +6,7 @@ import math
 from pathlib import Path
 
 from reportlab.lib.pagesizes import letter
+from reportlab.lib.utils import simpleSplit
 from reportlab.pdfgen import canvas
 
 from bracketlab.dfm import DfmReport
@@ -88,8 +89,10 @@ def write_pdf(
         y -= 12
 
     y -= 8
-    drawing.drawString(48, y, f"Countersink side: {countersink_side.strip()}")
-    y -= 12
+    note = f"Countersink side: {countersink_side.strip()}"
+    for line in simpleSplit(note, "Helvetica", 9, width - 96):
+        drawing.drawString(48, y, line)
+        y -= 12
     drawing.drawString(
         48,
         y,
