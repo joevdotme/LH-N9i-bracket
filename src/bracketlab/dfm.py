@@ -65,17 +65,16 @@ def check(
                     f"The minimum is {bend_clearance_mm:.3f} mm."
                 )
 
-    half_width = layout.web_width_mm / 2
     edge_features = (
-        ("countersink rim", layout.countersink_major_diameter_mm / 2),
-        ("center hole", layout.center_hole_diameter_mm / 2),
-        ("tapped hole", layout.ear_hole_diameter_mm / 2),
+        ("countersink rim", layout.countersink_major_diameter_mm / 2, layout.web_width_mm),
+        ("center hole", layout.center_hole_diameter_mm / 2, layout.web_width_mm),
+        ("tapped hole", layout.ear_hole_diameter_mm / 2, layout.ear_diameter_mm),
     )
-    for name, radius in edge_features:
-        margin = half_width - radius
+    for name, radius, blank_width in edge_features:
+        margin = blank_width / 2 - radius
         if margin < min_feature_to_edge_mm - 1e-9:
             errors.append(
-                f"The {name} is {margin:.3f} mm from the edge of the {layout.web_width_mm:.3f} mm "
+                f"The {name} is {margin:.3f} mm from the edge of the {blank_width:.3f} mm "
                 f"blank. The minimum is {min_feature_to_edge_mm:.3f} mm."
             )
 

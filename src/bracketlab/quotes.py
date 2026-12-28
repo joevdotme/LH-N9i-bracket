@@ -26,7 +26,7 @@ def _header(layout: Layout, *, chipset: str, order_ready: bool, unverified: list
             f"Center-hole spacing: {_mm(layout.center_spacing_mm)} mm. This bolts to the heatsink and does not change.",
             f"Flat blank: {_mm(layout.flat_length_mm)} x {_mm(layout.flat_width_mm)} mm.",
             "The flat hole distance is longer than the formed span because of the bend allowance.",
-            f"Bend: 2 (one each side), {_mm(layout.bend_angle_deg)} deg, ears up.",
+            f"Bend: 2 (one each side), {_mm(layout.bend_angle_deg)} deg, ears down.",
             f"Inside bend radius modeled: {_mm(layout.inside_bend_radius_mm)} mm. K-factor {_mm(layout.k_factor)}.",
             f"Ear-hole axis is perpendicular to the ear, {_mm(layout.bend_angle_deg)} deg from vertical.",
             f"Sheet thickness {_mm(layout.thickness_mm)} mm is thicker than the stock stamping. "
@@ -57,7 +57,7 @@ def sendcutsend_quote(
             "Preferred upload: bracket-flat.dxf",
             "Alternate upload: bracket.step",
             "Units: millimeters",
-            "Dashed lines in the DXF are bend centers. Confirm 2 bends, ears up, in the 3D preview.",
+            "Dashed lines in the DXF are bend centers. Confirm 2 bends, ears down, in the 3D preview.",
             "If the catalog bend radius for 5052 H32 at 0.125 in differs from the modeled radius, "
             "update materials/sendcutsend-5052-0125.yaml and rebuild.",
             "",
@@ -113,7 +113,7 @@ def pcbway_quote(
             f"  Depth: {_mm(dfm.countersink_depth_mm)} mm.",
             f"  Side: {countersink_side.strip()}",
             "",
-            f"Bends: 2 x {_mm(layout.bend_angle_deg)} deg, inside radius {_mm(layout.inside_bend_radius_mm)} mm, ears up.",
+            f"Bends: 2 x {_mm(layout.bend_angle_deg)} deg, inside radius {_mm(layout.inside_bend_radius_mm)} mm, ears down.",
         ]
     )
     if warnings:

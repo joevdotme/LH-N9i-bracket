@@ -49,6 +49,7 @@ def _unverified(
     *,
     center_status: str,
     width_status: str,
+    ear_width_status: str,
     angle_status: str,
     ear_status: str,
     radius_status: str,
@@ -56,7 +57,7 @@ def _unverified(
     fields = [
         ("center_spacing_mm", center_status),
         ("web_width_mm", width_status),
-        ("ear_diameter_mm", width_status),
+        ("ear_diameter_mm", ear_width_status),
         ("bend_angle_deg", angle_status),
         ("ear_height_mm", ear_status),
         ("inside_bend_radius_mm", radius_status),
@@ -100,6 +101,7 @@ def build_job(options: BuildOptions) -> BuildResult:
         orthogonal_pitch_mm=orthogonal,
         bend_angle_deg=float(cooler["bend_angle_deg"]),
         web_width_mm=float(cooler["web_width_mm"]),
+        ear_diameter_mm=float(cooler.get("ear_diameter_mm", cooler["web_width_mm"])),
         thickness_mm=thickness,
         inside_bend_radius_mm=float(material["inside_bend_radius_in"]) * INCH_MM,
         k_factor=float(material["k_factor"]),
@@ -119,6 +121,7 @@ def build_job(options: BuildOptions) -> BuildResult:
     unverified = _unverified(
         center_status=center_status,
         width_status=_status(cooler, "web_width_status", "assumed"),
+        ear_width_status=_status(cooler, "ear_diameter_status", "assumed"),
         angle_status=_status(cooler, "bend_angle_status", "assumed"),
         ear_status=ear_status,
         radius_status=_status(material, "inside_bend_radius_status", "assumed"),
@@ -224,7 +227,7 @@ def _manifest(
         "x_tangent_mm": _round(layout.x_tangent_mm),
         "flange_mm": _round(layout.flange_mm),
         "web_width_mm": _round(layout.web_width_mm),
-        "ear_diameter_mm": _round(layout.web_width_mm),
+        "ear_diameter_mm": _round(layout.ear_diameter_mm),
         "holes": [
             {
                 "role": hole.role,

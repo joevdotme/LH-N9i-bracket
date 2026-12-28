@@ -30,6 +30,7 @@ def _solve(chipset: str, **overrides):
         orthogonal_pitch_mm=orthogonal,
         bend_angle_deg=float(cooler["bend_angle_deg"]),
         web_width_mm=float(cooler["web_width_mm"]),
+        ear_diameter_mm=float(cooler["ear_diameter_mm"]),
         thickness_mm=float(material["thickness_in"]) * INCH_MM,
         inside_bend_radius_mm=float(material["inside_bend_radius_in"]) * INCH_MM,
         k_factor=float(material["k_factor"]),
@@ -52,12 +53,13 @@ def test_center_spacing_is_preserved_for_every_fitting_preset_and_a_span_overrid
         except FitError:
             continue
         layout = _solve(name)
-        assert layout.center_spacing_mm == pytest.approx(23.0)
+        spacing = float(load_cooler(ROOT, "nh-l9i")["center_spacing_mm"])
+        assert layout.center_spacing_mm == pytest.approx(spacing)
         centers = layout.holes_for("center")
-        assert centers[1].plan_x_mm - centers[0].plan_x_mm == pytest.approx(23.0)
+        assert centers[1].plan_x_mm - centers[0].plan_x_mm == pytest.approx(spacing)
 
     forced = _solve("lga1700", span=78)
-    assert forced.center_spacing_mm == pytest.approx(23.0)
+    assert forced.center_spacing_mm == pytest.approx(float(load_cooler(ROOT, "nh-l9i")["center_spacing_mm"]))
     assert forced.span_mm == pytest.approx(78)
 
 
@@ -68,9 +70,10 @@ def test_gen8_shortens_each_arm_by_5_mm():
     assert stock.span_mm == pytest.approx(75)
     assert gen8.span_mm == pytest.approx(65)
     assert gen8.span_mm == pytest.approx(stock.span_mm - 10)
-    assert stock.arm_mm == pytest.approx((75 - 23) / 2)
+    spacing = stock.center_spacing_mm
+    assert stock.arm_mm == pytest.approx((75 - spacing) / 2)
     assert gen8.arm_mm == pytest.approx(stock.arm_mm - 5)
-    assert gen8.center_spacing_mm == pytest.approx(stock.center_spacing_mm)
+    assert gen8.center_spacing_mm == pytest.approx(spacing)
     assert gen8.x_tangent_mm == pytest.approx(stock.x_tangent_mm - 5)
     assert gen8.flange_mm == pytest.approx(stock.flange_mm)
 
@@ -113,6 +116,10 @@ def test_gen8_bend_lines_clear_the_sendcutsend_die():
     assert report.ok
     assert report.min_bend_gap_mm >= float(material["bend_clearance_in"]) * INCH_MM
     assert cooler["bend_angle_deg"] == 20
+    assert cooler["web_width_mm"] == pytest.approx(14.39)
+    assert cooler["ear_diameter_mm"] == pytest.approx(23.74)
+    assert layout.ear_diameter_mm > layout.web_width_mm
+    assert layout.holes_for("ear")[0].plan_z_mm < layout.holes_for("center")[0].plan_z_mm
 
 
 def test_thin_sheet_fails_the_countersink_depth_rule(tmp_path: Path):

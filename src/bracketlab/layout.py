@@ -40,6 +40,7 @@ class Layout:
     arm_mm: float
     thickness_mm: float
     web_width_mm: float
+    ear_diameter_mm: float
     bend_angle_deg: float
     inside_bend_radius_mm: float
     k_factor: float
@@ -63,11 +64,16 @@ class Layout:
 
     @property
     def flat_length_mm(self) -> float:
-        return 2 * (self.flat_hole_x_mm + self.web_width_mm / 2)
+        return 2 * (self.flat_hole_x_mm + self.ear_radius_mm)
 
     @property
     def flat_width_mm(self) -> float:
-        return self.web_width_mm
+        return self.ear_diameter_mm
+
+    @property
+    def ear_radius_mm(self) -> float:
+        """End radius of the ear. Capped by the flange so the arc clears the bend."""
+        return min(self.ear_diameter_mm / 2, self.flange_mm)
 
     @property
     def bend_flat_x_mm(self) -> float:
@@ -143,12 +149,14 @@ def _minimum_flange_mm(
     bend_clearance_mm: float,
     ear_hole_diameter_mm: float,
 ) -> float:
-    ear_radius = ear_hole_diameter_mm / 2
+    hole_radius = ear_hole_diameter_mm / 2
     # Flat distance from the bend center to the hole edge is BA/2 + L - radius.
     clearance_limit = (
-        bend_clearance_mm + FLANGE_MARGIN_MM + ear_radius - bend_allowance_mm / 2
+        bend_clearance_mm + FLANGE_MARGIN_MM + hole_radius - bend_allowance_mm / 2
     )
-    return max(clearance_limit, ear_radius)
+    # The ear is wider than the web. Its end radius is limited later by the
+    # flange, so the flange itself only has to clear the tapped hole.
+    return max(clearance_limit, hole_radius)
 
 
 def solve(
@@ -158,6 +166,7 @@ def solve(
     orthogonal_pitch_mm: float,
     bend_angle_deg: float,
     web_width_mm: float,
+    ear_diameter_mm: float,
     thickness_mm: float,
     inside_bend_radius_mm: float,
     k_factor: float,
@@ -176,8 +185,10 @@ def solve(
         )
     if not 0 < bend_angle_deg < 90:
         raise ValueError("Bend angle must be between 0 and 90 degrees.")
-    if min(thickness_mm, web_width_mm, inside_bend_radius_mm) <= 0:
-        raise ValueError("Thickness, width, and bend radius must be positive.")
+    if min(thickness_mm, web_width_mm, ear_diameter_mm, inside_bend_radius_mm) <= 0:
+        raise ValueError("Thickness, width, ear diameter, and bend radius must be positive.")
+    if ear_diameter_mm + 1e-9 < web_width_mm:
+        raise ValueError("Ear diameter must be at least the web width.")
     if k_factor <= 0 or k_factor >= 1:
         raise ValueError("K-factor must be between 0 and 1.")
 
@@ -213,7 +224,8 @@ def solve(
     half_span = span_mm / 2
     flat_hole = x_tangent + allowance + flange
     web_z = thickness_mm / 2
-    ear_z = web_z + ear_height
+    # Stock ears bend down, toward the motherboard.
+    ear_z = web_z - ear_height
 
     holes = (
         Hole("center", "left", -half_center, web_z, -half_center, center_hole_diameter_mm, "countersink"),
@@ -228,6 +240,7 @@ def solve(
         arm_mm=(span_mm - center_spacing_mm) / 2,
         thickness_mm=thickness_mm,
         web_width_mm=web_width_mm,
+        ear_diameter_mm=ear_diameter_mm,
         bend_angle_deg=bend_angle_deg,
         inside_bend_radius_mm=radius,
         k_factor=k_factor,

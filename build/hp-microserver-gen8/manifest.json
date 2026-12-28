@@ -3,9 +3,6 @@
   "cooler": "nh-l9i",
   "order_ready": false,
   "unverified": [
-    "center_spacing_mm",
-    "web_width_mm",
-    "ear_diameter_mm",
     "bend_angle_deg",
     "ear_height_mm",
     "inside_bend_radius_mm"
@@ -21,12 +18,12 @@
     65.0
   ],
   "span_mm": 65.0,
-  "center_spacing_mm": 23.0,
-  "arm_mm": 21.0,
+  "center_spacing_mm": 23.4,
+  "arm_mm": 20.8,
   "orthogonal_pitch_mm": 75.0,
   "ear_height_mm": 3.3484,
-  "flat_length_mm": 82.025,
-  "flat_width_mm": 16.0,
+  "flat_length_mm": 84.4852,
+  "flat_width_mm": 23.74,
   "thickness_mm": 3.175,
   "bend_angle_deg": 20.0,
   "inside_bend_radius_mm": 1.5875,
@@ -35,24 +32,24 @@
   "bend_flat_x_mm": 23.2615,
   "x_tangent_mm": 22.7406,
   "flange_mm": 9.2301,
-  "web_width_mm": 16.0,
-  "ear_diameter_mm": 16.0,
+  "web_width_mm": 14.39,
+  "ear_diameter_mm": 23.74,
   "holes": [
     {
       "role": "center",
       "side": "left",
-      "plan_x_mm": -11.5,
+      "plan_x_mm": -11.7,
       "plan_z_mm": 1.5875,
-      "flat_x_mm": -11.5,
+      "flat_x_mm": -11.7,
       "diameter_mm": 3.3,
       "operation": "countersink"
     },
     {
       "role": "center",
       "side": "right",
-      "plan_x_mm": 11.5,
+      "plan_x_mm": 11.7,
       "plan_z_mm": 1.5875,
-      "flat_x_mm": 11.5,
+      "flat_x_mm": 11.7,
       "diameter_mm": 3.3,
       "operation": "countersink"
     },
@@ -60,7 +57,7 @@
       "role": "ear",
       "side": "left",
       "plan_x_mm": -32.5,
-      "plan_z_mm": 4.9359,
+      "plan_z_mm": -1.7609,
       "flat_x_mm": -33.0125,
       "diameter_mm": 2.5,
       "operation": "tap"
@@ -69,7 +66,7 @@
       "role": "ear",
       "side": "right",
       "plan_x_mm": 32.5,
-      "plan_z_mm": 4.9359,
+      "plan_z_mm": -1.7609,
       "flat_x_mm": 33.0125,
       "diameter_mm": 2.5,
       "operation": "tap"
@@ -77,7 +74,7 @@
   ],
   "dfm": {
     "ok": true,
-    "min_bend_gap_mm": 8.501,
+    "min_bend_gap_mm": 8.3115,
     "countersink_depth_mm": 1.6,
     "countersink_depth_limit_mm": 1.905,
     "bend_clearance_mm": 8.001

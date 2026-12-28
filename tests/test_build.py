@@ -21,7 +21,7 @@ def test_shop_files_for_the_stock_and_gen8_bars(tmp_path: Path):
     for chipset, span in (("lga115x", 75), ("hp-microserver-gen8", 65)):
         result = _build(tmp_path, chipset)
         assert result.layout.span_mm == pytest.approx(span)
-        assert result.layout.center_spacing_mm == pytest.approx(23)
+        assert result.layout.center_spacing_mm == pytest.approx(23.40)
         assert result.order_ready is False
         directory = tmp_path / chipset
         for name in (
@@ -37,9 +37,13 @@ def test_shop_files_for_the_stock_and_gen8_bars(tmp_path: Path):
         manifest = json.loads((directory / "manifest.json").read_text())
         assert manifest["order_ready"] is False
         assert manifest["span_mm"] == pytest.approx(span)
-        assert "center_spacing_mm" in manifest["unverified"]
-        assert "web_width_mm" in manifest["unverified"]
+        assert "center_spacing_mm" not in manifest["unverified"]
+        assert "web_width_mm" not in manifest["unverified"]
+        assert "ear_diameter_mm" not in manifest["unverified"]
+        assert "bend_angle_deg" in manifest["unverified"]
         assert "ear_height_mm" in manifest["unverified"]
+        assert manifest["ear_diameter_mm"] == pytest.approx(23.74)
+        assert manifest["web_width_mm"] == pytest.approx(14.39)
 
         dxf = ezdxf.readfile(directory / "bracket-flat.dxf")
         model = dxf.modelspace()
@@ -82,8 +86,9 @@ def test_step_is_one_solid_with_the_formed_holes(tmp_path: Path):
     assert solid.is_inside((center.plan_x_mm, 0, center.plan_z_mm)) is False
     assert solid.is_inside((ear.plan_x_mm, 0, ear.plan_z_mm)) is False
     assert solid.is_inside((ear.plan_x_mm, 3, ear.plan_z_mm))
-    assert solid.is_inside((layout.x_tangent_mm + 0.2, 0, layout.thickness_mm / 2))
-    assert solid.is_inside((layout.x_tangent_mm + 0.2, layout.web_width_mm / 2 + 1, layout.thickness_mm / 2)) is False
+    assert ear.plan_z_mm < 0
+    assert solid.is_inside((0, layout.web_width_mm / 2 + 1, layout.thickness_mm / 2)) is False
+    assert solid.is_inside((ear.plan_x_mm, layout.ear_diameter_mm / 2 + 1, ear.plan_z_mm)) is False
 
 
 def test_lga1700_refuses_until_span_or_orthogonal_is_set(tmp_path: Path):
@@ -122,7 +127,7 @@ def test_checked_in_shop_files_match_a_rebuild(tmp_path: Path):
 def test_lga1700_span_override_still_builds(tmp_path: Path):
     forced = _build(tmp_path, "lga1700", span=78)
     assert forced.layout.span_mm == pytest.approx(78)
-    assert forced.layout.center_spacing_mm == pytest.approx(23)
+    assert forced.layout.center_spacing_mm == pytest.approx(23.40)
     assert forced.warnings
 
     matched = _build(tmp_path, "lga1700", orthogonal=78)
