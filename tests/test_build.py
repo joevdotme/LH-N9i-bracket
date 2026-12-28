@@ -41,7 +41,10 @@ def test_shop_files_for_the_stock_and_gen8_bars(tmp_path: Path):
         assert "web_width_mm" not in manifest["unverified"]
         assert "ear_diameter_mm" not in manifest["unverified"]
         assert "bend_angle_deg" in manifest["unverified"]
-        assert "ear_height_mm" in manifest["unverified"]
+        assert "ear_height_mm" not in manifest["unverified"]
+        assert manifest["ear_height_mm"] == pytest.approx(6.22)
+        assert manifest["end_fold_deg"] == pytest.approx(90)
+        assert manifest["included_bend_deg"] == pytest.approx(140)
         assert manifest["ear_diameter_mm"] == pytest.approx(23.74)
         assert manifest["web_width_mm"] == pytest.approx(14.39)
 
@@ -49,7 +52,7 @@ def test_shop_files_for_the_stock_and_gen8_bars(tmp_path: Path):
         model = dxf.modelspace()
         bends = [entity for entity in model if entity.dxftype() == "LINE"]
         circles = [entity for entity in model if entity.dxftype() == "CIRCLE"]
-        assert len(bends) == 2
+        assert len(bends) == 6
         assert all(entity.dxf.linetype == "BEND" for entity in bends)
         assert len(circles) == 4
         drawn = sorted(round(circle.dxf.center.x, 3) for circle in circles)
@@ -86,7 +89,8 @@ def test_step_is_one_solid_with_the_formed_holes(tmp_path: Path):
     assert solid.is_inside((center.plan_x_mm, 0, center.plan_z_mm)) is False
     assert solid.is_inside((ear.plan_x_mm, 0, ear.plan_z_mm)) is False
     assert solid.is_inside((ear.plan_x_mm, 3, ear.plan_z_mm))
-    assert ear.plan_z_mm < 0
+    assert ear.plan_z_mm == pytest.approx(layout.holes_for("center")[1].plan_z_mm + 6.22)
+    assert solid.bounding_box().max.Z > layout.thickness_mm + 5.0
     assert solid.is_inside((0, layout.web_width_mm / 2 + 1, layout.thickness_mm / 2)) is False
     assert solid.is_inside((ear.plan_x_mm, layout.ear_diameter_mm / 2 + 1, ear.plan_z_mm)) is False
 
@@ -132,4 +136,5 @@ def test_lga1700_span_override_still_builds(tmp_path: Path):
 
     matched = _build(tmp_path, "lga1700", orthogonal=78)
     assert matched.layout.span_mm == pytest.approx(78)
-    assert matched.warnings == ()
+    assert not any("hole pattern" in warning or "not covered" in warning for warning in matched.warnings)
+    assert any("joggle spacing" in warning for warning in matched.warnings)

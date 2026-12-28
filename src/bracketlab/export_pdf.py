@@ -10,7 +10,7 @@ from reportlab.lib.utils import simpleSplit
 from reportlab.pdfgen import canvas
 
 from bracketlab.dfm import DfmReport
-from bracketlab.layout import Layout
+from bracketlab.layout import Layout, arc_travel_mm
 
 
 def _mm(value: float) -> str:
@@ -53,8 +53,11 @@ def write_pdf(
         f"Thickness: {_mm(layout.thickness_mm)} mm",
         f"Web width: {_mm(layout.web_width_mm)} mm",
         f"Ear diameter: {_mm(layout.ear_diameter_mm)} mm",
-        f"Bend: {_mm(layout.bend_angle_deg)} deg down, inside radius {_mm(layout.inside_bend_radius_mm)} mm",
-        f"Ear drop, web midplane to ear-hole midplane: {_mm(layout.ear_height_mm)} mm",
+        f"Bend before each end: {_mm(layout.included_bend_deg)} deg included, "
+        f"{_mm(layout.bend_angle_deg)} deg turn, inside radius {_mm(layout.inside_bend_radius_mm)} mm",
+        f"End fold: {_mm(layout.end_fold_deg)} deg, ear pad parallel to the web",
+        f"Ear rise, web midplane to ear-hole midplane: {_mm(layout.ear_height_mm)} mm",
+        f"Slope after the first bend: {_mm(layout.slope_mm)} mm, then a {_mm(layout.riser_mm)} mm square riser",
         f"Flat blank: {_mm(layout.flat_length_mm)} x {_mm(layout.flat_width_mm)} mm",
         "Upload files use plain through-holes. Countersinks and threads are services.",
     ]
@@ -96,17 +99,104 @@ def write_pdf(
     drawing.drawString(
         48,
         y,
-        "The tapped hole is perpendicular to the ear, so its axis is tilted by the bend angle.",
+        "The tapped hole is perpendicular to the ear pad, so its axis stays vertical.",
     )
     y -= 20
 
-    _draw_flat(drawing, layout, left=48, top=y, box_width=width - 96, box_height=120)
-    y -= 140
+    _draw_formed(drawing, layout, left=48, top=y, box_width=width - 96, box_height=78)
+    y -= 86
+    _draw_flat(drawing, layout, left=48, top=y, box_width=width - 96, box_height=100)
+    y -= 118
     drawing.setFont("Helvetica", 8)
     if unverified:
         drawing.drawString(48, y, "Unverified: " + ", ".join(unverified))
     drawing.showPage()
     drawing.save()
+
+
+def _formed_midplane(layout: Layout) -> list[tuple[float, float]]:
+    """Right-hand mid-plane, from the web tangent to the ear hole. Mirrored for the left arm."""
+    radius = layout.neutral_radius_mm
+    deflection = layout.bend_angle_deg
+    fold = layout.end_fold_deg
+    x = layout.x_tangent_mm
+    z = layout.thickness_mm / 2
+    heading = 0.0
+    points = [(0.0, z), (x, z)]
+
+    def add_bend(delta: float) -> None:
+        nonlocal x, z, heading
+        steps = 8
+        start = heading
+        for step in range(1, steps + 1):
+            end = start + delta * step / steps
+            dx, rise = arc_travel_mm(start, end, radius)
+            points.append((x + dx, z + rise))
+        dx, rise = arc_travel_mm(heading, heading + delta, radius)
+        x, z, heading = x + dx, z + rise, heading + delta
+
+    def add_straight(length: float) -> None:
+        nonlocal x, z
+        x += length * math.cos(math.radians(heading))
+        z += length * math.sin(math.radians(heading))
+        points.append((x, z))
+
+    add_bend(deflection)
+    add_straight(layout.slope_mm)
+    add_bend(fold - deflection)
+    add_straight(layout.riser_mm)
+    add_bend(-fold)
+    points.append((layout.span_mm / 2 + layout.ear_radius_mm, z))
+    return points
+
+
+def _offset_profile(points: list[tuple[float, float]], distance: float) -> list[tuple[float, float]]:
+    offset = []
+    for index, (x, z) in enumerate(points):
+        if index == 0:
+            dx, dz = points[1][0] - x, points[1][1] - z
+        elif index == len(points) - 1:
+            dx, dz = x - points[index - 1][0], z - points[index - 1][1]
+        else:
+            dx = points[index + 1][0] - points[index - 1][0]
+            dz = points[index + 1][1] - points[index - 1][1]
+        length = math.hypot(dx, dz) or 1.0
+        offset.append((x - distance * dz / length, z + distance * dx / length))
+    return offset
+
+
+def _draw_formed(drawing: canvas.Canvas, layout: Layout, left: float, top: float, box_width: float, box_height: float) -> None:
+    right = _formed_midplane(layout)
+    mid = [(-x, z) for x, z in reversed(right[1:])] + right
+    half = layout.thickness_mm / 2
+    upper = _offset_profile(mid, half)
+    lower = _offset_profile(mid, -half)
+    outline = upper + list(reversed(lower))
+    xs = [p[0] for p in outline]
+    zs = [p[1] for p in outline]
+    span_x = max(xs) - min(xs)
+    span_z = max(zs) - min(zs)
+    scale = min((box_width - 16) / span_x, (box_height - 16) / span_z)
+    origin_x = left + (box_width - span_x * scale) / 2
+    origin_y = top - box_height + 12
+
+    def px(x_mm: float, z_mm: float) -> tuple[float, float]:
+        return (origin_x + (x_mm - min(xs)) * scale, origin_y + (z_mm - min(zs)) * scale)
+
+    path = drawing.beginPath()
+    path.moveTo(*px(*outline[0]))
+    for point in outline[1:]:
+        path.lineTo(*px(*point))
+    path.close()
+    drawing.setStrokeColorRGB(0, 0, 0)
+    drawing.setLineWidth(0.8)
+    drawing.drawPath(path, stroke=1, fill=0)
+    drawing.setFont("Helvetica", 8)
+    drawing.drawString(
+        left,
+        top - box_height + 2,
+        f"Formed side. Ends rise {_mm(layout.ear_height_mm)} mm and stay parallel to the web.",
+    )
 
 
 def _draw_flat(drawing: canvas.Canvas, layout: Layout, left: float, top: float, box_width: float, box_height: float) -> None:
@@ -158,7 +248,7 @@ def _draw_flat(drawing: canvas.Canvas, layout: Layout, left: float, top: float, 
 
     drawing.setDash(3, 2)
     half_ear = layout.ear_diameter_mm / 2
-    for bend_x in (-layout.bend_flat_x_mm, layout.bend_flat_x_mm):
+    for bend_x in layout.bend_flat_positions_mm:
         x1, y1 = px(bend_x, -half_ear)
         x2, y2 = px(bend_x, half_ear)
         drawing.line(x1, y1, x2, y2)

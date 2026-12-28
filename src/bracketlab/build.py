@@ -10,7 +10,7 @@ from bracketlab.dfm import DfmError, DfmReport, check
 from bracketlab.export_dxf import write_dxf
 from bracketlab.export_pdf import write_pdf
 from bracketlab.export_step import write_step
-from bracketlab.layout import INCH_MM, Layout, choose_span, pattern_warnings, solve
+from bracketlab.layout import INCH_MM, Layout, choose_span, formed_radius_for_rise, pattern_warnings, solve
 from bracketlab.load import load_chipset, load_cooler, load_material, repo_root
 from bracketlab.quotes import pcbway_quote, sendcutsend_quote
 
@@ -95,15 +95,29 @@ def build_job(options: BuildOptions) -> BuildResult:
         ear_height = float(cooler["ear_height_mm"])
         ear_status = _status(cooler, "ear_height_status", "assumed")
 
+    if ear_height is None:
+        raise ValueError("coolers/nh-l9i.yaml needs ear_height_mm, the measured rise of each ear.")
+    included = float(cooler.get("included_bend_deg", 140.0))
+    slope = float(cooler.get("formed_slope_mm", 2.8))
+    riser = float(cooler.get("formed_riser_mm", 0.6))
+    formed_radius = formed_radius_for_rise(
+        ear_height,
+        thickness,
+        riser,
+        slope,
+        180.0 - included,
+    )
     layout = solve(
         span_mm=span,
         center_spacing_mm=center,
         orthogonal_pitch_mm=orthogonal,
-        bend_angle_deg=float(cooler["bend_angle_deg"]),
+        bend_angle_deg=180.0 - included,
+        included_bend_deg=included,
+        end_fold_deg=float(cooler.get("end_fold_deg", 90.0)),
         web_width_mm=float(cooler["web_width_mm"]),
         ear_diameter_mm=float(cooler.get("ear_diameter_mm", cooler["web_width_mm"])),
         thickness_mm=thickness,
-        inside_bend_radius_mm=float(material["inside_bend_radius_in"]) * INCH_MM,
+        inside_bend_radius_mm=formed_radius,
         k_factor=float(material["k_factor"]),
         bend_clearance_mm=float(material["bend_clearance_in"]) * INCH_MM,
         center_hole_diameter_mm=float(cooler["center_hole_diameter_mm"]),
@@ -111,6 +125,8 @@ def build_job(options: BuildOptions) -> BuildResult:
         countersink_angle_deg=float(cooler["countersink_angle_deg"]),
         ear_hole_diameter_mm=float(cooler["ear_hole_diameter_mm"]),
         ear_height_mm=ear_height,
+        slope_mm=slope,
+        riser_mm=riser,
     )
     warnings = pattern_warnings(holes, layout.span_mm, layout.orthogonal_pitch_mm)
     if options.thickness is not None and abs(options.thickness - preset_thickness) > 1e-6:
@@ -124,20 +140,24 @@ def build_job(options: BuildOptions) -> BuildResult:
         ear_width_status=_status(cooler, "ear_diameter_status", "assumed"),
         angle_status=_status(cooler, "bend_angle_status", "assumed"),
         ear_status=ear_status,
-        radius_status=_status(material, "inside_bend_radius_status", "assumed"),
+        radius_status="derived",
     )
     dfm = check(
         layout,
         bend_clearance_mm=float(material["bend_clearance_in"]) * INCH_MM,
         min_feature_to_edge_mm=float(material["min_feature_to_edge_mm"]),
         countersink_depth_fraction=float(material["countersink_depth_fraction"]),
+        min_joggle_mm=float(material["min_joggle_in"]) * INCH_MM,
     )
+    depth_errors = [error for error in dfm.errors if "countersink depth" in error]
+    if depth_errors:
+        raise DfmError("\n".join(depth_errors))
     if not dfm.ok:
-        raise DfmError("\n".join(dfm.errors))
+        warnings.extend(dfm.errors)
 
     directory = options.out / options.chipset
     directory.mkdir(parents=True, exist_ok=True)
-    order_ready = not unverified
+    order_ready = not unverified and dfm.ok
     countersink_side = str(cooler.get("countersink_side", "Top face of the web."))
     title = f"NH-L9i bar — {options.chipset}"
     write_dxf(layout, directory / "bracket-flat.dxf")
@@ -207,7 +227,8 @@ def _manifest(
         "warnings": warnings,
         "notes": [
             "Ears use the shop sheet thickness, which is thicker than the stock NH-L9i stamping. Check NM-IBT4 screw engagement.",
-            "One bend per side tilts the tapped hole by the bend angle from vertical.",
+            "Each arm turns about 140 degrees before the end, then the end folds square. The ear pad stays parallel to the web and 6.22 mm above it.",
+            "The formed radius is set so the measured ear rise fits the 140 degree bend and the square fold. The shop radius is larger and will open that rise.",
             "Quantity is 2. Both bars are identical and span the same pitch.",
         ],
         "pattern_mm": [_round(holes[0]), _round(holes[1])],
@@ -220,6 +241,9 @@ def _manifest(
         "flat_width_mm": _round(layout.flat_width_mm),
         "thickness_mm": _round(layout.thickness_mm),
         "bend_angle_deg": _round(layout.bend_angle_deg),
+        "included_bend_deg": _round(layout.included_bend_deg),
+        "end_fold_deg": _round(layout.end_fold_deg),
+        "bend_flat_positions_mm": [_round(value) for value in layout.bend_flat_positions_mm],
         "inside_bend_radius_mm": _round(layout.inside_bend_radius_mm),
         "k_factor": layout.k_factor,
         "k_factor_status": material.get("k_factor_status", "assumed"),

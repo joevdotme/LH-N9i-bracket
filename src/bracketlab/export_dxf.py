@@ -80,7 +80,7 @@ def _write_dxf(layout: Layout, path: Path) -> None:
             dxfattribs={"layer": "0"},
         )
     half_ear = layout.ear_diameter_mm / 2
-    for bend_x in (-layout.bend_flat_x_mm, layout.bend_flat_x_mm):
+    for bend_x in layout.bend_flat_positions_mm:
         model.add_line(
             (bend_x, -half_ear),
             (bend_x, half_ear),

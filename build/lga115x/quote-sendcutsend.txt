@@ -3,15 +3,17 @@ SendCutSend quote
 Part: NH-L9i fastening bar, one of a pair. Chipset lga115x.
 Quantity: 2 (the two bars are identical).
 Order ready: NO.
-Unverified dimensions: bend_angle_deg, ear_height_mm, inside_bend_radius_mm.
+Unverified dimensions: bend_angle_deg, inside_bend_radius_mm.
 Measure those on the stock bar, update the cooler YAML, and rebuild before ordering.
 Formed end-hole span: 75.000 mm. This is the motherboard pitch the bar spans.
 Center-hole spacing: 23.400 mm. This bolts to the heatsink and does not change.
-Flat blank: 94.485 x 23.740 mm.
+Flat blank: 97.475 x 23.740 mm.
 The flat hole distance is longer than the formed span because of the bend allowance.
-Bend: 2 (one each side), 20.000 deg, ears down.
-Inside bend radius modeled: 1.587 mm. K-factor 0.440.
-Ear-hole axis is perpendicular to the ear, 20.000 deg from vertical.
+Bend: 6 (three each side). Each arm turns before the end, then the end folds square and the ear rises.
+Included angle before the end rises: 140.000 deg.
+End fold: 90.000 deg. Ear pad parallel to the web, raised 6.220 mm.
+Inside bend radius modeled: 0.323 mm. K-factor 0.440.
+Ear-hole axis is perpendicular to the ear pad and vertical.
 Sheet thickness 3.175 mm is thicker than the stock stamping. Check NH-L9i NM-IBT4 screw engagement before ordering.
 
 Material: 5052-H32 aluminum
@@ -19,16 +21,20 @@ Thickness: 3.175 mm (0.125 in catalog thickness)
 Preferred upload: bracket-flat.dxf
 Alternate upload: bracket.step
 Units: millimeters
-Dashed lines in the DXF are bend centers. Confirm 2 bends, ears down, in the 3D preview.
-If the catalog bend radius for 5052 H32 at 0.125 in differs from the modeled radius, update materials/sendcutsend-5052-0125.yaml and rebuild.
+Dashed lines in the DXF are bend centers. Confirm 6 bends and flat ear pads in the 3D preview.
+The modeled inside radius is smaller than the published 0.125 in shop radius, so the square fold can land on the 6.22 mm ear rise. A shop-formed bar will open that rise.
 
 Holes in the file are plain through-holes. Select the services below; do not expect threads or countersinks in the CAD.
 Inner pair, 23.400 mm apart: 90 degree countersink for M3.
   Drawn minor: 3.300 mm.
   Major: 6.500 mm (do not draw it).
   Depth: 1.600 mm.
-  Side: Top face of the flat web, the face toward the heatsink. The ears bend down from that face, so the countersink is on the outside of each bend.
+  Side: Top face of the flat web. The ears rise from that face and stay parallel to it, so the countersink is on the inside of the first bend.
 Outer pair, 75.000 mm apart in the formed part: tap M3 x 0.5, through.
   Drawn diameter: 2.500 mm. The tap service may resize this to the M3 tap drill.
 
 Services: bending, countersinking (inner pair), tapping (outer pair).
+
+Warnings:
+- Bend lines are 4.151 mm apart. The minimum joggle spacing is 12.852 mm.
+- Bend lines are 2.701 mm apart. The minimum joggle spacing is 12.852 mm.

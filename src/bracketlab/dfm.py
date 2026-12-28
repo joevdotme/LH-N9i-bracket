@@ -32,6 +32,7 @@ def check(
     bend_clearance_mm: float,
     min_feature_to_edge_mm: float,
     countersink_depth_fraction: float,
+    min_joggle_mm: float | None = None,
 ) -> DfmReport:
     errors: list[str] = []
     depth = countersink_depth_mm(
@@ -48,7 +49,7 @@ def check(
         )
 
     gaps: list[float] = []
-    bend_xs = (-layout.bend_flat_x_mm, layout.bend_flat_x_mm)
+    bend_xs = layout.bend_flat_positions_mm
     for bend_x in bend_xs:
         for hole in layout.holes:
             if hole.operation == "countersink":
@@ -65,6 +66,15 @@ def check(
                     f"The minimum is {bend_clearance_mm:.3f} mm."
                 )
 
+    right_bends = [bend.flat_x_mm for bend in layout.bends]
+    for left, right in zip(right_bends, right_bends[1:]):
+        spacing = right - left
+        if min_joggle_mm is not None and spacing < min_joggle_mm - 1e-6:
+            errors.append(
+                f"Bend lines are {spacing:.3f} mm apart. "
+                f"The minimum joggle spacing is {min_joggle_mm:.3f} mm."
+            )
+
     edge_features = (
         ("countersink rim", layout.countersink_major_diameter_mm / 2, layout.web_width_mm),
         ("center hole", layout.center_hole_diameter_mm / 2, layout.web_width_mm),
@@ -80,7 +90,7 @@ def check(
 
     if layout.x_tangent_mm <= 0:
         errors.append("The bend consumed the whole web. Increase the span or reduce the ear.")
-    if abs(layout.bend_flat_x_mm) >= abs(layout.flat_hole_x_mm) - 1e-6:
+    if layout.bends[-1].flat_x_mm >= abs(layout.flat_hole_x_mm) - 1e-6:
         errors.append("A bend line sits on the rounded ear instead of the straight section.")
     if layout.flange_mm <= layout.ear_hole_diameter_mm / 2:
         errors.append("The tapped hole runs into the bend instead of sitting on the ear.")

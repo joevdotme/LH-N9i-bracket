@@ -29,6 +29,8 @@ def _solve(chipset: str, **overrides):
         center_spacing_mm=float(cooler["center_spacing_mm"]),
         orthogonal_pitch_mm=orthogonal,
         bend_angle_deg=float(cooler["bend_angle_deg"]),
+        included_bend_deg=float(cooler["included_bend_deg"]),
+        end_fold_deg=float(cooler["end_fold_deg"]),
         web_width_mm=float(cooler["web_width_mm"]),
         ear_diameter_mm=float(cooler["ear_diameter_mm"]),
         thickness_mm=float(material["thickness_in"]) * INCH_MM,
@@ -41,6 +43,22 @@ def _solve(chipset: str, **overrides):
         ear_hole_diameter_mm=float(cooler["ear_hole_diameter_mm"]),
     )
     kwargs.update(overrides)
+    if "inside_bend_radius_mm" not in overrides:
+        from bracketlab.layout import formed_radius_for_rise
+
+        kwargs["inside_bend_radius_mm"] = formed_radius_for_rise(
+            float(cooler["ear_height_mm"]),
+            kwargs["thickness_mm"],
+            float(cooler["formed_riser_mm"]),
+            float(cooler["formed_slope_mm"]),
+            180.0 - float(cooler["included_bend_deg"]),
+        )
+    if "ear_height_mm" not in overrides:
+        kwargs["ear_height_mm"] = float(cooler["ear_height_mm"])
+    if "slope_mm" not in overrides:
+        kwargs["slope_mm"] = float(cooler["formed_slope_mm"])
+    if "riser_mm" not in overrides:
+        kwargs["riser_mm"] = float(cooler["formed_riser_mm"])
     return solve(**kwargs)
 
 
@@ -104,7 +122,7 @@ def test_patterns_that_miss_the_heatsink_spacing_need_an_override():
     assert pattern_warnings((75, 65), 65, 75) == []
 
 
-def test_gen8_bend_lines_clear_the_sendcutsend_die():
+def test_stock_bar_clears_the_die_and_gen8_does_not():
     cooler, material = _presets()
     layout = _solve("hp-microserver-gen8")
     report = check(
@@ -113,13 +131,31 @@ def test_gen8_bend_lines_clear_the_sendcutsend_die():
         min_feature_to_edge_mm=float(material["min_feature_to_edge_mm"]),
         countersink_depth_fraction=float(material["countersink_depth_fraction"]),
     )
-    assert report.ok
-    assert report.min_bend_gap_mm >= float(material["bend_clearance_in"]) * INCH_MM
-    assert cooler["bend_angle_deg"] == 20
+    assert cooler["included_bend_deg"] == 140
+    assert cooler["end_fold_deg"] == 90
+    assert cooler["ear_height_mm"] == pytest.approx(6.22)
     assert cooler["web_width_mm"] == pytest.approx(14.39)
     assert cooler["ear_diameter_mm"] == pytest.approx(23.74)
     assert layout.ear_diameter_mm > layout.web_width_mm
-    assert layout.holes_for("ear")[0].plan_z_mm < layout.holes_for("center")[0].plan_z_mm
+    assert layout.holes_for("ear")[0].plan_z_mm == pytest.approx(
+        layout.holes_for("center")[0].plan_z_mm + 6.22
+    )
+    assert layout.slope_mm == pytest.approx(float(cooler["formed_slope_mm"]))
+    assert layout.riser_mm == pytest.approx(float(cooler["formed_riser_mm"]))
+    assert layout.end_fold_deg == 90
+    # The stock 75 mm bar clears the die. The Gen8 arm is 5 mm shorter, so its
+    # first bends sit inside the countersink clearance.
+    stock = _solve("lga115x")
+    stock_report = check(
+        stock,
+        bend_clearance_mm=float(material["bend_clearance_in"]) * INCH_MM,
+        min_feature_to_edge_mm=float(material["min_feature_to_edge_mm"]),
+        countersink_depth_fraction=float(material["countersink_depth_fraction"]),
+    )
+    assert stock_report.ok
+    assert stock_report.min_bend_gap_mm >= float(material["bend_clearance_in"]) * INCH_MM
+    assert not report.ok
+    assert any("countersink rim" in error for error in report.errors)
 
 
 def test_thin_sheet_fails_the_countersink_depth_rule(tmp_path: Path):
