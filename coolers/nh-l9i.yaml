@@ -1,0 +1,27 @@
+name: nh-l9i
+description: >
+  Fastening bar for the Noctua NH-L9i. One bar of the pair. Center holes
+  bolt to the heatsink. End holes take the motherboard screws.
+center_spacing_mm: 23.40
+center_spacing_status: measured
+orthogonal_pitch_mm: 75.0
+orthogonal_pitch_status: known
+# Still assumed. The overall photo shows a bend near 20 deg, and the
+# 20.26 mm ear length is shorter than a semicircle of the 23.74 mm ear width.
+bend_angle_deg: 20.0
+bend_angle_status: assumed
+web_width_mm: 14.39
+web_width_status: measured
+ear_diameter_mm: 23.74
+ear_diameter_status: measured
+overall_length_mm: 95.58
+ear_length_mm: 20.26
+unassigned_readings_mm: [11.67, 17.24]
+center_hole_diameter_mm: 3.3
+countersink_major_diameter_mm: 6.5
+countersink_angle_deg: 90.0
+ear_hole_diameter_mm: 2.5
+tap: M3x0.5
+countersink_side: >
+  Top face of the flat web, the face toward the heatsink. The ears bend
+  down from that face, so the countersink is on the outside of each bend.
