@@ -26,8 +26,9 @@ def _header(layout: Layout, *, chipset: str, order_ready: bool, unverified: list
             f"Center-hole spacing: {_mm(layout.center_spacing_mm)} mm. This bolts to the heatsink and does not change.",
             f"Flat blank: {_mm(layout.flat_length_mm)} x {_mm(layout.flat_width_mm)} mm.",
             "The flat hole distance is longer than the formed span because of the bend allowance.",
-            "Bend: 6 (three each side). Each arm turns before the end, then the end folds square and the ear rises.",
-            f"Included angle before the end rises: {_mm(layout.included_bend_deg)} deg.",
+            "Bend: 4 (two each side). The flat blank is a dogleg. Each arm is cut at an angle in the plane of the web, then the end folds square and the ear rises.",
+            f"Plan angle: {_mm(layout.included_bend_deg)} deg included, "
+            f"{_mm(layout.bend_angle_deg)} deg turn. Ear holes sit {_mm(layout.ear_offset_mm)} mm off the web.",
             f"End fold: {_mm(layout.end_fold_deg)} deg. Ear pad parallel to the web, "
             f"raised {_mm(layout.ear_height_mm)} mm.",
             f"Inside bend radius modeled: {_mm(layout.inside_bend_radius_mm)} mm. K-factor {_mm(layout.k_factor)}.",
@@ -60,7 +61,7 @@ def sendcutsend_quote(
             "Preferred upload: bracket-flat.dxf",
             "Alternate upload: bracket.step",
             "Units: millimeters",
-            "Dashed lines in the DXF are bend centers. Confirm 6 bends and flat ear pads in the 3D preview.",
+            "Dashed lines in the DXF are bend centers. Confirm 4 bends, the plan dogleg, and flat ear pads in the 3D preview.",
             "The modeled inside radius is smaller than the published 0.125 in shop radius, "
             "so the square fold can land on the 6.22 mm ear rise. A shop-formed bar will open that rise.",
             "",
@@ -116,7 +117,8 @@ def pcbway_quote(
             f"  Depth: {_mm(dfm.countersink_depth_mm)} mm.",
             f"  Side: {countersink_side.strip()}",
             "",
-            f"Bends: 6, end folds {_mm(layout.end_fold_deg)} deg, inside radius {_mm(layout.inside_bend_radius_mm)} mm, ear pads parallel to the web.",
+            f"Bends: 4, end folds {_mm(layout.end_fold_deg)} deg, inside radius {_mm(layout.inside_bend_radius_mm)} mm, ear pads parallel to the web.",
+            f"Plan turn: {_mm(layout.included_bend_deg)} deg included. The arms angle away from the web.",
         ]
     )
     if warnings:

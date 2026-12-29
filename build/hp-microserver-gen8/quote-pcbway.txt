@@ -3,16 +3,16 @@ PCBWay sheet-metal quote
 Part: NH-L9i fastening bar, one of a pair. Chipset hp-microserver-gen8.
 Quantity: 2 (the two bars are identical).
 Order ready: NO.
-Unverified dimensions: bend_angle_deg, inside_bend_radius_mm.
+Unverified dimensions: bend_angle_deg, ear_offset_mm, inside_bend_radius_mm.
 Measure those on the stock bar, update the cooler YAML, and rebuild before ordering.
 Formed end-hole span: 65.000 mm. This is the motherboard pitch the bar spans.
 Center-hole spacing: 23.400 mm. This bolts to the heatsink and does not change.
-Flat blank: 87.475 x 23.740 mm.
+Flat blank: 82.460 x 38.190 mm.
 The flat hole distance is longer than the formed span because of the bend allowance.
-Bend: 6 (three each side). Each arm turns before the end, then the end folds square and the ear rises.
-Included angle before the end rises: 140.000 deg.
+Bend: 4 (two each side). The flat blank is a dogleg. Each arm is cut at an angle in the plane of the web, then the end folds square and the ear rises.
+Plan angle: 140.000 deg included, 40.000 deg turn. Ear holes sit 11.800 mm off the web.
 End fold: 90.000 deg. Ear pad parallel to the web, raised 6.220 mm.
-Inside bend radius modeled: 0.323 mm. K-factor 0.440.
+Inside bend radius modeled: 0.922 mm. K-factor 0.440.
 Ear-hole axis is perpendicular to the ear pad and vertical.
 Sheet thickness 3.175 mm is thicker than the stock stamping. Check NH-L9i NM-IBT4 screw engagement before ordering.
 
@@ -32,14 +32,10 @@ Countersink:
   Countersink diameter: 6.500 mm.
   Angle: 90 deg.
   Depth: 1.600 mm.
-  Side: Top face of the flat web. The ears rise from that face and stay parallel to it, so the countersink is on the inside of the first bend.
+  Side: Top face of the flat web. The ears rise from that face and stay parallel to it. The 140 degree turn is in the plane of that face.
 
-Bends: 6, end folds 90.000 deg, inside radius 0.323 mm, ear pads parallel to the web.
+Bends: 4, end folds 90.000 deg, inside radius 0.922 mm, ear pads parallel to the web.
+Plan turn: 140.000 deg included. The arms angle away from the web.
 
 Warnings:
-- center left countersink rim is 7.935 mm from a bend line. The minimum is 8.001 mm.
-- center left countersink rim is 3.785 mm from a bend line. The minimum is 8.001 mm.
-- center right countersink rim is 3.785 mm from a bend line. The minimum is 8.001 mm.
-- center right countersink rim is 7.935 mm from a bend line. The minimum is 8.001 mm.
-- Bend lines are 4.151 mm apart. The minimum joggle spacing is 12.852 mm.
-- Bend lines are 2.701 mm apart. The minimum joggle spacing is 12.852 mm.
+- Bend lines are 4.843 mm apart. The minimum joggle spacing is 12.852 mm.

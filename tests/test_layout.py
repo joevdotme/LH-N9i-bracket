@@ -41,6 +41,7 @@ def _solve(chipset: str, **overrides):
         countersink_major_diameter_mm=float(cooler["countersink_major_diameter_mm"]),
         countersink_angle_deg=float(cooler["countersink_angle_deg"]),
         ear_hole_diameter_mm=float(cooler["ear_hole_diameter_mm"]),
+        ear_offset_mm=float(cooler["ear_offset_mm"]),
     )
     kwargs.update(overrides)
     if "inside_bend_radius_mm" not in overrides:
@@ -50,13 +51,9 @@ def _solve(chipset: str, **overrides):
             float(cooler["ear_height_mm"]),
             kwargs["thickness_mm"],
             float(cooler["formed_riser_mm"]),
-            float(cooler["formed_slope_mm"]),
-            180.0 - float(cooler["included_bend_deg"]),
         )
     if "ear_height_mm" not in overrides:
         kwargs["ear_height_mm"] = float(cooler["ear_height_mm"])
-    if "slope_mm" not in overrides:
-        kwargs["slope_mm"] = float(cooler["formed_slope_mm"])
     if "riser_mm" not in overrides:
         kwargs["riser_mm"] = float(cooler["formed_riser_mm"])
     return solve(**kwargs)
@@ -92,7 +89,7 @@ def test_gen8_shortens_each_arm_by_5_mm():
     assert stock.arm_mm == pytest.approx((75 - spacing) / 2)
     assert gen8.arm_mm == pytest.approx(stock.arm_mm - 5)
     assert gen8.center_spacing_mm == pytest.approx(spacing)
-    assert gen8.x_tangent_mm == pytest.approx(stock.x_tangent_mm - 5)
+    assert gen8.x_kink_mm == pytest.approx(stock.x_kink_mm - 5)
     assert gen8.flange_mm == pytest.approx(stock.flange_mm)
 
     stock_ears = stock.holes_for("ear")
@@ -122,7 +119,7 @@ def test_patterns_that_miss_the_heatsink_spacing_need_an_override():
     assert pattern_warnings((75, 65), 65, 75) == []
 
 
-def test_stock_bar_clears_the_die_and_gen8_does_not():
+def test_stock_and_gen8_lift_folds_clear_the_die():
     cooler, material = _presets()
     layout = _solve("hp-microserver-gen8")
     report = check(
@@ -130,6 +127,7 @@ def test_stock_bar_clears_the_die_and_gen8_does_not():
         bend_clearance_mm=float(material["bend_clearance_in"]) * INCH_MM,
         min_feature_to_edge_mm=float(material["min_feature_to_edge_mm"]),
         countersink_depth_fraction=float(material["countersink_depth_fraction"]),
+        min_joggle_mm=float(material["min_joggle_in"]) * INCH_MM,
     )
     assert cooler["included_bend_deg"] == 140
     assert cooler["end_fold_deg"] == 90
@@ -140,22 +138,29 @@ def test_stock_bar_clears_the_die_and_gen8_does_not():
     assert layout.holes_for("ear")[0].plan_z_mm == pytest.approx(
         layout.holes_for("center")[0].plan_z_mm + 6.22
     )
-    assert layout.slope_mm == pytest.approx(float(cooler["formed_slope_mm"]))
     assert layout.riser_mm == pytest.approx(float(cooler["formed_riser_mm"]))
     assert layout.end_fold_deg == 90
-    # The stock 75 mm bar clears the die. The Gen8 arm is 5 mm shorter, so its
-    # first bends sit inside the countersink clearance.
+    assert layout.ear_offset_mm == pytest.approx(float(cooler["ear_offset_mm"]))
+    ears = layout.holes_for("ear")
+    assert ears[0].plan_y_mm == pytest.approx(ears[1].plan_y_mm)
+    assert ears[1].plan_y_mm == pytest.approx(layout.ear_offset_mm)
     stock = _solve("lga115x")
     stock_report = check(
         stock,
         bend_clearance_mm=float(material["bend_clearance_in"]) * INCH_MM,
         min_feature_to_edge_mm=float(material["min_feature_to_edge_mm"]),
         countersink_depth_fraction=float(material["countersink_depth_fraction"]),
+        min_joggle_mm=float(material["min_joggle_in"]) * INCH_MM,
     )
-    assert stock_report.ok
+    # The plan turn is cut into the blank. The square lift is the only bend,
+    # and both bars clear the die. The two lift folds sit closer than the
+    # shop joggle minimum, so neither bar is order-ready.
     assert stock_report.min_bend_gap_mm >= float(material["bend_clearance_in"]) * INCH_MM
+    assert report.min_bend_gap_mm >= float(material["bend_clearance_in"]) * INCH_MM
+    assert any("joggle spacing" in error for error in stock_report.errors)
+    assert any("joggle spacing" in error for error in report.errors)
+    assert not stock_report.ok
     assert not report.ok
-    assert any("countersink rim" in error for error in report.errors)
 
 
 def test_thin_sheet_fails_the_countersink_depth_rule(tmp_path: Path):

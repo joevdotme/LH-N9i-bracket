@@ -4,20 +4,16 @@
   "order_ready": false,
   "unverified": [
     "bend_angle_deg",
+    "ear_offset_mm",
     "inside_bend_radius_mm"
   ],
   "warnings": [
-    "center left countersink rim is 7.935 mm from a bend line. The minimum is 8.001 mm.",
-    "center left countersink rim is 3.785 mm from a bend line. The minimum is 8.001 mm.",
-    "center right countersink rim is 3.785 mm from a bend line. The minimum is 8.001 mm.",
-    "center right countersink rim is 7.935 mm from a bend line. The minimum is 8.001 mm.",
-    "Bend lines are 4.151 mm apart. The minimum joggle spacing is 12.852 mm.",
-    "Bend lines are 2.701 mm apart. The minimum joggle spacing is 12.852 mm."
+    "Bend lines are 4.843 mm apart. The minimum joggle spacing is 12.852 mm."
   ],
   "notes": [
     "Ears use the shop sheet thickness, which is thicker than the stock NH-L9i stamping. Check NM-IBT4 screw engagement.",
-    "Each arm turns about 140 degrees before the end, then the end folds square. The ear pad stays parallel to the web and 6.22 mm above it.",
-    "The formed radius is set so the measured ear rise fits the 140 degree bend and the square fold. The shop radius is larger and will open that rise.",
+    "The flat blank is a dogleg. Each arm is cut about 40 degrees off the web, then the end folds square. The ear pad stays parallel to the web and 6.22 mm above it.",
+    "The formed radius is set so the square fold lands on the 6.22 mm rise. The shop radius is larger and will open that rise.",
     "Quantity is 2. Both bars are identical and span the same pitch."
   ],
   "pattern_mm": [
@@ -29,26 +25,62 @@
   "arm_mm": 20.8,
   "orthogonal_pitch_mm": 75.0,
   "ear_height_mm": 6.22,
-  "flat_length_mm": 87.4752,
-  "flat_width_mm": 23.74,
+  "ear_offset_mm": 11.8,
+  "x_kink_mm": 18.4373,
+  "flat_length_mm": 82.46,
+  "flat_width_mm": 38.1903,
   "thickness_mm": 3.175,
   "bend_angle_deg": 40.0,
   "included_bend_deg": 140.0,
   "end_fold_deg": 90.0,
-  "bend_flat_positions_mm": [
-    -25.5862,
-    -22.8853,
-    -18.7347,
-    18.7347,
-    22.8853,
-    25.5862
+  "bend_lines_mm": [
+    [
+      [
+        -19.351,
+        10.159
+      ],
+      [
+        -28.6007,
+        -0.8643
+      ]
+    ],
+    [
+      [
+        -23.0613,
+        13.2724
+      ],
+      [
+        -32.311,
+        2.249
+      ]
+    ],
+    [
+      [
+        28.6007,
+        -0.8643
+      ],
+      [
+        19.351,
+        10.159
+      ]
+    ],
+    [
+      [
+        32.311,
+        2.249
+      ],
+      [
+        23.0613,
+        13.2724
+      ]
+    ]
   ],
-  "inside_bend_radius_mm": 0.3226,
+  "inside_bend_radius_mm": 0.9225,
   "k_factor": 0.44,
   "k_factor_status": "known",
-  "bend_flat_x_mm": 18.7347,
-  "x_tangent_mm": 18.1344,
-  "flange_mm": 8.4004,
+  "bend_flat_x_mm": 23.9758,
+  "x_tangent_mm": 18.4373,
+  "flange_mm": 7.9293,
   "web_width_mm": 14.39,
   "ear_diameter_mm": 23.74,
   "holes": [
@@ -56,8 +88,10 @@
       "role": "center",
       "side": "left",
       "plan_x_mm": -11.7,
+      "plan_y_mm": 0.0,
       "plan_z_mm": 1.5875,
       "flat_x_mm": -11.7,
+      "flat_y_mm": 0.0,
       "diameter_mm": 3.3,
       "operation": "countersink"
     },
@@ -65,8 +99,10 @@
       "role": "center",
       "side": "right",
       "plan_x_mm": 11.7,
+      "plan_y_mm": 0.0,
       "plan_z_mm": 1.5875,
       "flat_x_mm": 11.7,
+      "flat_y_mm": 0.0,
       "diameter_mm": 3.3,
       "operation": "countersink"
     },
@@ -74,8 +110,10 @@
       "role": "ear",
       "side": "left",
       "plan_x_mm": -32.5,
+      "plan_y_mm": 11.8,
       "plan_z_mm": 7.8075,
-      "flat_x_mm": -35.3372,
+      "flat_x_mm": -35.1558,
+      "flat_y_mm": 14.0285,
       "diameter_mm": 2.5,
       "operation": "tap"
     },
@@ -83,15 +121,17 @@
       "role": "ear",
       "side": "right",
       "plan_x_mm": 32.5,
+      "plan_y_mm": 11.8,
       "plan_z_mm": 7.8075,
-      "flat_x_mm": 35.3372,
+      "flat_x_mm": 35.1558,
+      "flat_y_mm": 14.0285,
       "diameter_mm": 2.5,
       "operation": "tap"
     }
   ],
   "dfm": {
     "ok": false,
-    "min_bend_gap_mm": 3.7847,
+    "min_bend_gap_mm": 8.501,
     "countersink_depth_mm": 1.6,
     "countersink_depth_limit_mm": 1.905,
     "bend_clearance_mm": 8.001

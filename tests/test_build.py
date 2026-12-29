@@ -52,11 +52,11 @@ def test_shop_files_for_the_stock_and_gen8_bars(tmp_path: Path):
         model = dxf.modelspace()
         bends = [entity for entity in model if entity.dxftype() == "LINE"]
         circles = [entity for entity in model if entity.dxftype() == "CIRCLE"]
-        assert len(bends) == 6
+        assert len(bends) == 4
         assert all(entity.dxf.linetype == "BEND" for entity in bends)
         assert len(circles) == 4
-        drawn = sorted(round(circle.dxf.center.x, 3) for circle in circles)
-        expected = sorted(round(hole.flat_x_mm, 3) for hole in result.layout.holes)
+        drawn = sorted((round(circle.dxf.center.x, 3), round(circle.dxf.center.y, 3)) for circle in circles)
+        expected = sorted((round(hole.flat_x_mm, 3), round(hole.flat_y_mm, 3)) for hole in result.layout.holes)
         assert drawn == expected
         assert (directory / "bracket-drawing.pdf").read_bytes().startswith(b"%PDF")
 
@@ -86,13 +86,16 @@ def test_step_is_one_solid_with_the_formed_holes(tmp_path: Path):
     assert solid.is_inside((0, 0, layout.thickness_mm / 2))
     center = layout.holes_for("center")[1]
     ear = layout.holes_for("ear")[1]
-    assert solid.is_inside((center.plan_x_mm, 0, center.plan_z_mm)) is False
-    assert solid.is_inside((ear.plan_x_mm, 0, ear.plan_z_mm)) is False
-    assert solid.is_inside((ear.plan_x_mm, 3, ear.plan_z_mm))
+    assert solid.is_inside((center.plan_x_mm, center.plan_y_mm, center.plan_z_mm)) is False
+    assert solid.is_inside((ear.plan_x_mm, ear.plan_y_mm, ear.plan_z_mm)) is False
+    assert solid.is_inside((ear.plan_x_mm, ear.plan_y_mm + 3, ear.plan_z_mm))
     assert ear.plan_z_mm == pytest.approx(layout.holes_for("center")[1].plan_z_mm + 6.22)
+    assert ear.plan_y_mm == pytest.approx(layout.ear_offset_mm)
     assert solid.bounding_box().max.Z > layout.thickness_mm + 5.0
     assert solid.is_inside((0, layout.web_width_mm / 2 + 1, layout.thickness_mm / 2)) is False
-    assert solid.is_inside((ear.plan_x_mm, layout.ear_diameter_mm / 2 + 1, ear.plan_z_mm)) is False
+    assert solid.is_inside((ear.plan_x_mm, ear.plan_y_mm, layout.thickness_mm / 2)) is False
+    # The arm has left the web centerline before the ear hole.
+    assert ear.plan_y_mm > layout.web_width_mm / 2
 
 
 def test_lga1700_refuses_until_span_or_orthogonal_is_set(tmp_path: Path):

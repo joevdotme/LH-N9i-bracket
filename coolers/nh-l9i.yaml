@@ -6,11 +6,17 @@ center_spacing_mm: 23.40
 center_spacing_status: measured
 orthogonal_pitch_mm: 75.0
 orthogonal_pitch_status: known
-# About 140 deg included, so the arm turns 40 deg before the end rises.
+# About 140 deg included in the plane of the web. The arm turns 40 deg
+# away from the heatsink. This is not a lift.
 included_bend_deg: 140.0
 included_bend_status: assumed
 bend_angle_deg: 40.0
 bend_angle_status: assumed
+# Both ear holes sit this far off the web centerline, on the same side.
+# The plan photo reads about 10 mm. 11.8 mm keeps the square folds on the
+# 40 degree arm once the ear hole stays clear of the lift.
+ear_offset_mm: 11.8
+ear_offset_status: assumed
 # The ends fold square. The ear pads stay parallel to the web.
 end_fold_deg: 90.0
 end_fold_status: measured
@@ -23,11 +29,8 @@ ear_length_mm: 20.26
 # Rise of each ear pad off the web, measured with the bar sitting on the web.
 ear_height_mm: 6.22
 ear_height_status: measured
-# Straight slope after the 140 degree bend, before the end folds square.
-formed_slope_mm: 2.8
-formed_slope_status: assumed
 # Straight rise left in the square fold after the bend radii are taken out.
-formed_riser_mm: 0.6
+formed_riser_mm: 1.2
 unassigned_readings_mm: [11.67, 17.24]
 center_hole_diameter_mm: 3.3
 countersink_major_diameter_mm: 6.5
@@ -36,4 +39,4 @@ ear_hole_diameter_mm: 2.5
 tap: M3x0.5
 countersink_side: >
   Top face of the flat web. The ears rise from that face and stay
-  parallel to it, so the countersink is on the inside of the first bend.
+  parallel to it. The 140 degree turn is in the plane of that face.

@@ -52,6 +52,7 @@ def _unverified(
     ear_width_status: str,
     angle_status: str,
     ear_status: str,
+    ear_offset_status: str,
     radius_status: str,
 ) -> list[str]:
     fields = [
@@ -59,6 +60,7 @@ def _unverified(
         ("web_width_mm", width_status),
         ("ear_diameter_mm", ear_width_status),
         ("bend_angle_deg", angle_status),
+        ("ear_offset_mm", ear_offset_status),
         ("ear_height_mm", ear_status),
         ("inside_bend_radius_mm", radius_status),
     ]
@@ -98,15 +100,8 @@ def build_job(options: BuildOptions) -> BuildResult:
     if ear_height is None:
         raise ValueError("coolers/nh-l9i.yaml needs ear_height_mm, the measured rise of each ear.")
     included = float(cooler.get("included_bend_deg", 140.0))
-    slope = float(cooler.get("formed_slope_mm", 2.8))
-    riser = float(cooler.get("formed_riser_mm", 0.6))
-    formed_radius = formed_radius_for_rise(
-        ear_height,
-        thickness,
-        riser,
-        slope,
-        180.0 - included,
-    )
+    riser = float(cooler.get("formed_riser_mm", 1.2))
+    formed_radius = formed_radius_for_rise(ear_height, thickness, riser)
     layout = solve(
         span_mm=span,
         center_spacing_mm=center,
@@ -125,7 +120,7 @@ def build_job(options: BuildOptions) -> BuildResult:
         countersink_angle_deg=float(cooler["countersink_angle_deg"]),
         ear_hole_diameter_mm=float(cooler["ear_hole_diameter_mm"]),
         ear_height_mm=ear_height,
-        slope_mm=slope,
+        ear_offset_mm=float(cooler.get("ear_offset_mm", 10.1)),
         riser_mm=riser,
     )
     warnings = pattern_warnings(holes, layout.span_mm, layout.orthogonal_pitch_mm)
@@ -140,6 +135,7 @@ def build_job(options: BuildOptions) -> BuildResult:
         ear_width_status=_status(cooler, "ear_diameter_status", "assumed"),
         angle_status=_status(cooler, "bend_angle_status", "assumed"),
         ear_status=ear_status,
+        ear_offset_status=_status(cooler, "ear_offset_status", "assumed"),
         radius_status="derived",
     )
     dfm = check(
@@ -227,8 +223,8 @@ def _manifest(
         "warnings": warnings,
         "notes": [
             "Ears use the shop sheet thickness, which is thicker than the stock NH-L9i stamping. Check NM-IBT4 screw engagement.",
-            "Each arm turns about 140 degrees before the end, then the end folds square. The ear pad stays parallel to the web and 6.22 mm above it.",
-            "The formed radius is set so the measured ear rise fits the 140 degree bend and the square fold. The shop radius is larger and will open that rise.",
+            "The flat blank is a dogleg. Each arm is cut about 40 degrees off the web, then the end folds square. The ear pad stays parallel to the web and 6.22 mm above it.",
+            "The formed radius is set so the square fold lands on the 6.22 mm rise. The shop radius is larger and will open that rise.",
             "Quantity is 2. Both bars are identical and span the same pitch.",
         ],
         "pattern_mm": [_round(holes[0]), _round(holes[1])],
@@ -237,18 +233,23 @@ def _manifest(
         "arm_mm": _round(layout.arm_mm),
         "orthogonal_pitch_mm": _round(layout.orthogonal_pitch_mm),
         "ear_height_mm": _round(layout.ear_height_mm),
+        "ear_offset_mm": _round(layout.ear_offset_mm),
+        "x_kink_mm": _round(layout.x_kink_mm),
         "flat_length_mm": _round(layout.flat_length_mm),
         "flat_width_mm": _round(layout.flat_width_mm),
         "thickness_mm": _round(layout.thickness_mm),
         "bend_angle_deg": _round(layout.bend_angle_deg),
         "included_bend_deg": _round(layout.included_bend_deg),
         "end_fold_deg": _round(layout.end_fold_deg),
-        "bend_flat_positions_mm": [_round(value) for value in layout.bend_flat_positions_mm],
+        "bend_lines_mm": [
+            [[_round(start[0]), _round(start[1])], [_round(end[0]), _round(end[1])]]
+            for start, end in layout.bend_lines()
+        ],
         "inside_bend_radius_mm": _round(layout.inside_bend_radius_mm),
         "k_factor": layout.k_factor,
         "k_factor_status": material.get("k_factor_status", "assumed"),
         "bend_flat_x_mm": _round(layout.bend_flat_x_mm),
-        "x_tangent_mm": _round(layout.x_tangent_mm),
+        "x_tangent_mm": _round(layout.x_kink_mm),
         "flange_mm": _round(layout.flange_mm),
         "web_width_mm": _round(layout.web_width_mm),
         "ear_diameter_mm": _round(layout.ear_diameter_mm),
@@ -257,8 +258,10 @@ def _manifest(
                 "role": hole.role,
                 "side": hole.side,
                 "plan_x_mm": _round(hole.plan_x_mm),
+                "plan_y_mm": _round(hole.plan_y_mm),
                 "plan_z_mm": _round(hole.plan_z_mm),
                 "flat_x_mm": _round(hole.flat_x_mm),
+                "flat_y_mm": _round(hole.flat_y_mm),
                 "diameter_mm": _round(hole.diameter_mm),
                 "operation": hole.operation,
             }

@@ -71,24 +71,27 @@ Patterns without a 75 mm side need `SPAN` or `ORTHOGONAL` because the stock heat
 
 `order_ready` stays false until the remaining unverified dimensions in `coolers/nh-l9i.yaml` and `materials/sendcutsend-5052-0125.yaml` are marked `measured` or `known`. The hole math still exports, so you can review the span and the 23.40 mm spacing before that.
 
+The two bars mount on opposite sides of the heatsink. Each bar's ends angle away from the heatsink, so the four ends open toward the corners of the cooler hole pattern. The second bar is the same part turned 180°.
+
 The stock bar was measured with calipers:
 
 - `center_spacing_mm` — 23.40 mm between the countersunk holes.
 - `web_width_mm` — 14.39 mm across the center section.
 - `ear_diameter_mm` — 23.74 mm across each ear. The ears are wider than the web.
-- `included_bend_deg` — about 140°. The arm turns before the end rises. The angle is still marked assumed.
+- `included_bend_deg` — about 140°. Each arm turns in the plane of the web, away from the heatsink. The angle is still marked assumed. Two bars on one heatsink put the four ends in an X, matching the cooler hole pattern.
+- `ear_offset_mm` — 11.8 mm from the web centerline to each ear hole, on the same side of the bar. The plan photo reads about 10 mm. The larger offset keeps the square folds on the angled arm. It is still marked assumed.
 - `end_fold_deg` — 90°. Each end folds square, so the ear pad stays parallel to the web.
 - `ear_height_mm` — 6.22 mm from the web to the raised ear pad.
-- `inside_bend_radius_in` — 0.125 in, the published SendCutSend radius for 5052 H32 at 0.125 in. The formed model uses a smaller radius so the 140° bend and the square fold land on the 6.22 mm rise.
+- `inside_bend_radius_in` — 0.125 in, the published SendCutSend radius for 5052 H32 at 0.125 in. The formed model uses a smaller radius so the square fold lands on the 6.22 mm rise.
 
-The 95.58 mm tip-to-tip length and the 20.26 mm ear length are recorded on the cooler preset. Two other caliper readings, 11.67 mm and 17.24 mm, are not yet assigned to a model field. Each arm turns about 140° before the end, then the end folds square. The ear pad stays parallel to the web and sits 6.22 mm above it. The ear is 23.74 mm wide.
+The 95.58 mm tip-to-tip length and the 20.26 mm ear length are recorded on the cooler preset. Two other caliper readings, 11.67 mm and 17.24 mm, are not yet assigned to a model field. The flat blank is a dogleg: each arm turns about 40° off the web, then the end folds square. The ear pad stays parallel to the web and sits 6.22 mm above it. The ear is 23.74 mm wide. The second bar is the same part turned 180°.
 
 Two things the stock screws care about:
 
 - The generated bar is 3.175 mm (0.125 in) 5052-H32, which SendCutSend can countersink and tap for M3. That is thicker than the stamped bar in the box. Check that the NH-L9i NM-IBT4 screws still have thread left.
 - Each ear pad is parallel to the web, so the M3 thread stays vertical. The shop radius is larger than the radius that fits a 6.22 mm square fold, so a shop-formed bar will open that rise.
 
-The default shop rules are the SendCutSend 0.125 in 5052 limits: M3 countersink depth within 60% of thickness, holes kept at least 0.315 in (half of the 0.630 in die) off each bend line, and joggle bend lines at least 0.506 in apart. A countersink that is too deep stops the build. A bend that misses the die or joggle spacing still writes review files, and `order_ready` stays false. The Gen8 arm is 5 mm shorter than the stock arm, so its first bends sit inside the countersink clearance.
+The default shop rules are the SendCutSend 0.125 in 5052 limits: M3 countersink depth within 60% of thickness, holes kept at least 0.315 in (half of the 0.630 in die) off each bend line, and joggle bend lines at least 0.506 in apart. A countersink that is too deep stops the build. A bend that misses the die or joggle spacing still writes review files, and `order_ready` stays false. The stock and Gen8 bars both clear the die. Both still fail the joggle spacing, because the two square folds of the 6.22 mm lift sit closer than that minimum.
 
 ## Contributing a chipset
 

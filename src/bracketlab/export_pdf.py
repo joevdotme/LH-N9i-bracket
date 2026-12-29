@@ -10,6 +10,7 @@ from reportlab.lib.utils import simpleSplit
 from reportlab.pdfgen import canvas
 
 from bracketlab.dfm import DfmReport
+from bracketlab.export_dxf import outline_points
 from bracketlab.layout import Layout, arc_travel_mm
 
 
@@ -53,11 +54,13 @@ def write_pdf(
         f"Thickness: {_mm(layout.thickness_mm)} mm",
         f"Web width: {_mm(layout.web_width_mm)} mm",
         f"Ear diameter: {_mm(layout.ear_diameter_mm)} mm",
-        f"Bend before each end: {_mm(layout.included_bend_deg)} deg included, "
-        f"{_mm(layout.bend_angle_deg)} deg turn, inside radius {_mm(layout.inside_bend_radius_mm)} mm",
-        f"End fold: {_mm(layout.end_fold_deg)} deg, ear pad parallel to the web",
+        f"Plan turn before each end: {_mm(layout.included_bend_deg)} deg included, "
+        f"{_mm(layout.bend_angle_deg)} deg away from the web",
+        f"Ear offset from the web centerline: {_mm(layout.ear_offset_mm)} mm",
+        f"End fold: {_mm(layout.end_fold_deg)} deg, inside radius {_mm(layout.inside_bend_radius_mm)} mm, "
+        f"ear pad parallel to the web",
         f"Ear rise, web midplane to ear-hole midplane: {_mm(layout.ear_height_mm)} mm",
-        f"Slope after the first bend: {_mm(layout.slope_mm)} mm, then a {_mm(layout.riser_mm)} mm square riser",
+        f"Square riser between the end folds: {_mm(layout.riser_mm)} mm",
         f"Flat blank: {_mm(layout.flat_length_mm)} x {_mm(layout.flat_width_mm)} mm",
         "Upload files use plain through-holes. Countersinks and threads are services.",
     ]
@@ -71,9 +74,10 @@ def write_pdf(
     y -= 14
     drawing.setFont("Helvetica", 9)
     drawing.drawString(48, y, "Role")
-    drawing.drawString(140, y, "Flat X (mm)")
-    drawing.drawString(230, y, "Drawn dia (mm)")
-    drawing.drawString(330, y, "Shop operation")
+    drawing.drawString(130, y, "Flat X (mm)")
+    drawing.drawString(210, y, "Flat Y (mm)")
+    drawing.drawString(290, y, "Drawn dia (mm)")
+    drawing.drawString(370, y, "Shop operation")
     y -= 12
     for hole in layout.holes:
         if hole.operation == "countersink":
@@ -84,10 +88,11 @@ def write_pdf(
         else:
             operation = "M3x0.5 through tap"
         drawing.drawString(48, y, f"{hole.role} {hole.side}")
-        drawing.drawString(140, y, _mm(hole.flat_x_mm))
-        drawing.drawString(230, y, _mm(hole.diameter_mm))
+        drawing.drawString(130, y, _mm(hole.flat_x_mm))
+        drawing.drawString(210, y, _mm(hole.flat_y_mm))
+        drawing.drawString(290, y, _mm(hole.diameter_mm))
         drawing.setFont("Helvetica", 8)
-        drawing.drawString(330, y, operation)
+        drawing.drawString(370, y, operation)
         drawing.setFont("Helvetica", 9)
         y -= 12
 
@@ -103,10 +108,12 @@ def write_pdf(
     )
     y -= 20
 
-    _draw_formed(drawing, layout, left=48, top=y, box_width=width - 96, box_height=78)
-    y -= 86
-    _draw_flat(drawing, layout, left=48, top=y, box_width=width - 96, box_height=100)
-    y -= 118
+    _draw_plan(drawing, layout, left=48, top=y, box_width=width - 96, box_height=92)
+    y -= 100
+    _draw_formed(drawing, layout, left=48, top=y, box_width=width - 96, box_height=62)
+    y -= 70
+    _draw_flat(drawing, layout, left=48, top=y, box_width=width - 96, box_height=92)
+    y -= 108
     drawing.setFont("Helvetica", 8)
     if unverified:
         drawing.drawString(48, y, "Unverified: " + ", ".join(unverified))
@@ -115,11 +122,10 @@ def write_pdf(
 
 
 def _formed_midplane(layout: Layout) -> list[tuple[float, float]]:
-    """Right-hand mid-plane, from the web tangent to the ear hole. Mirrored for the left arm."""
+    """Side elevation of the square lift. The plan turn does not appear in this view."""
     radius = layout.neutral_radius_mm
-    deflection = layout.bend_angle_deg
     fold = layout.end_fold_deg
-    x = layout.x_tangent_mm
+    x = layout.x_kink_mm + layout.straight_mm
     z = layout.thickness_mm / 2
     heading = 0.0
     points = [(0.0, z), (x, z)]
@@ -130,10 +136,10 @@ def _formed_midplane(layout: Layout) -> list[tuple[float, float]]:
         start = heading
         for step in range(1, steps + 1):
             end = start + delta * step / steps
-            dx, rise = arc_travel_mm(start, end, radius)
-            points.append((x + dx, z + rise))
-        dx, rise = arc_travel_mm(heading, heading + delta, radius)
-        x, z, heading = x + dx, z + rise, heading + delta
+            along, rise = arc_travel_mm(start, end, radius)
+            points.append((x + along, z + rise))
+        along, rise = arc_travel_mm(heading, heading + delta, radius)
+        x, z, heading = x + along, z + rise, heading + delta
 
     def add_straight(length: float) -> None:
         nonlocal x, z
@@ -141,9 +147,7 @@ def _formed_midplane(layout: Layout) -> list[tuple[float, float]]:
         z += length * math.sin(math.radians(heading))
         points.append((x, z))
 
-    add_bend(deflection)
-    add_straight(layout.slope_mm)
-    add_bend(fold - deflection)
+    add_bend(fold)
     add_straight(layout.riser_mm)
     add_bend(-fold)
     points.append((layout.span_mm / 2 + layout.ear_radius_mm, z))
@@ -199,43 +203,68 @@ def _draw_formed(drawing: canvas.Canvas, layout: Layout, left: float, top: float
     )
 
 
+def _draw_plan(drawing: canvas.Canvas, layout: Layout, left: float, top: float, box_width: float, box_height: float) -> None:
+    _draw_blank(
+        drawing,
+        layout,
+        left,
+        top,
+        box_width,
+        box_height,
+        caption=(
+            f"Formed plan. Each arm turns {_mm(layout.bend_angle_deg)} deg, "
+            f"{_mm(layout.included_bend_deg)} deg included, and the ear holes sit "
+            f"{_mm(layout.ear_offset_mm)} mm off the web."
+        ),
+        formed=True,
+    )
+
+
 def _draw_flat(drawing: canvas.Canvas, layout: Layout, left: float, top: float, box_width: float, box_height: float) -> None:
-    length = layout.flat_length_mm
-    width = layout.flat_width_mm
-    scale = min((box_width - 20) / length, (box_height - 28) / width)
-    drawn_length = length * scale
-    drawn_width = width * scale
-    origin_x = left + (box_width - drawn_length) / 2
-    origin_y = top - box_height + (box_height - drawn_width) / 2
+    _draw_blank(
+        drawing,
+        layout,
+        left,
+        top,
+        box_width,
+        box_height,
+        caption="Flat pattern. Dashed lines are bend centers. Holes are plain diameters.",
+        formed=False,
+    )
+
+
+def _draw_blank(
+    drawing: canvas.Canvas,
+    layout: Layout,
+    left: float,
+    top: float,
+    box_width: float,
+    box_height: float,
+    caption: str,
+    formed: bool,
+) -> None:
+    points = outline_points(layout, formed=formed)
+    xs = [point[0] for point in points]
+    ys = [point[1] for point in points]
+    min_x, max_x = min(xs), max(xs)
+    min_y, max_y = min(ys), max(ys)
+    span_x = max(max_x - min_x, 1.0)
+    span_y = max(max_y - min_y, 1.0)
+    scale = min((box_width - 20) / span_x, (box_height - 28) / span_y)
+    origin_x = left + (box_width - span_x * scale) / 2
+    origin_y = top - box_height + 16
 
     def px(x_mm: float, y_mm: float) -> tuple[float, float]:
-        return (origin_x + (x_mm + length / 2) * scale, origin_y + (y_mm + width / 2) * scale)
-
-    half_hole = layout.flat_hole_x_mm
-    half_web = layout.web_width_mm / 2
-    half_ear = layout.ear_diameter_mm / 2
-    radius = layout.ear_radius_mm
-    tangent = layout.x_tangent_mm
-    corner = half_ear - radius
-    tip = half_hole + radius
+        return (origin_x + (x_mm - min_x) * scale, origin_y + (y_mm - min_y) * scale)
 
     path = drawing.beginPath()
-    path.moveTo(*px(-tangent, half_web))
-    path.lineTo(*px(tangent, half_web))
-    path.lineTo(*px(tangent, half_ear))
-    path.lineTo(*px(half_hole, half_ear))
-    _arc(path, px, half_hole, corner, radius, start_deg=90, sweep_deg=-90)
-    path.lineTo(*px(tip, -corner))
-    _arc(path, px, half_hole, -corner, radius, start_deg=0, sweep_deg=-90)
-    path.lineTo(*px(tangent, -half_ear))
-    path.lineTo(*px(tangent, -half_web))
-    path.lineTo(*px(-tangent, -half_web))
-    path.lineTo(*px(-tangent, -half_ear))
-    path.lineTo(*px(-half_hole, -half_ear))
-    _arc(path, px, -half_hole, -corner, radius, start_deg=270, sweep_deg=-90)
-    path.lineTo(*px(-tip, corner))
-    _arc(path, px, -half_hole, corner, radius, start_deg=180, sweep_deg=-90)
-    path.lineTo(*px(-tangent, half_ear))
+    path.moveTo(*px(points[0][0], points[0][1]))
+    for index, (x_mm, y_mm, bulge) in enumerate(points):
+        nxt = points[(index + 1) % len(points)]
+        if abs(bulge) < 1e-9:
+            path.lineTo(*px(nxt[0], nxt[1]))
+        else:
+            _bulge_arc(path, px, (x_mm, y_mm), (nxt[0], nxt[1]), bulge)
     path.close()
     drawing.setStrokeColorRGB(0, 0, 0)
     drawing.setLineWidth(0.8)
@@ -243,18 +272,40 @@ def _draw_flat(drawing: canvas.Canvas, layout: Layout, left: float, top: float, 
 
     drawing.setLineWidth(0.4)
     for hole in layout.holes:
-        cx, cy = px(hole.flat_x_mm, 0)
+        if formed:
+            cx, cy = px(hole.plan_x_mm, hole.plan_y_mm)
+        else:
+            cx, cy = px(hole.flat_x_mm, hole.flat_y_mm)
         drawing.circle(cx, cy, hole.diameter_mm / 2 * scale, stroke=1, fill=0)
 
-    drawing.setDash(3, 2)
-    half_ear = layout.ear_diameter_mm / 2
-    for bend_x in layout.bend_flat_positions_mm:
-        x1, y1 = px(bend_x, -half_ear)
-        x2, y2 = px(bend_x, half_ear)
-        drawing.line(x1, y1, x2, y2)
-    drawing.setDash()
+    if not formed:
+        drawing.setDash(3, 2)
+        for start, end in layout.bend_lines():
+            drawing.line(*px(*start), *px(*end))
+        drawing.setDash()
     drawing.setFont("Helvetica", 8)
-    drawing.drawString(left, top - box_height + 4, "Flat pattern. Dashed lines are bend centers. Holes are plain diameters.")
+    drawing.drawString(left, top - box_height + 4, caption)
+
+
+def _bulge_arc(path, px, start: tuple[float, float], end: tuple[float, float], bulge: float) -> None:
+    dx = end[0] - start[0]
+    dy = end[1] - start[1]
+    chord = math.hypot(dx, dy) or 1.0
+    angle = 4 * math.atan(bulge)
+    radius = chord / (2 * math.sin(angle / 2))
+    mx, my = (start[0] + end[0]) / 2, (start[1] + end[1]) / 2
+    offset = math.sqrt(max(radius * radius - (chord / 2) ** 2, 0.0))
+    # Positive bulge is counter-clockwise, so the center sits to the left of the chord.
+    side = 1.0 if bulge > 0 else -1.0
+    if abs(angle) > math.pi:
+        side = -side
+    cx = mx - side * offset * dy / chord
+    cy = my + side * offset * dx / chord
+    start_deg = math.degrees(math.atan2(start[1] - cy, start[0] - cx))
+    steps = 8
+    for step in range(1, steps + 1):
+        heading = math.radians(start_deg + math.degrees(angle) * step / steps)
+        path.lineTo(*px(cx + abs(radius) * math.cos(heading), cy + abs(radius) * math.sin(heading)))
 
 
 def _arc(
