@@ -22,7 +22,9 @@ end_fold_deg: 90.0
 end_fold_status: measured
 web_width_mm: 14.39
 web_width_status: measured
-ear_diameter_mm: 23.74
+# The ends stay the same width as the web. The earlier 23.74 mm reading is
+# not the blank width.
+ear_diameter_mm: 14.39
 ear_diameter_status: measured
 overall_length_mm: 95.58
 ear_length_mm: 20.26
@@ -31,7 +33,7 @@ ear_height_mm: 6.22
 ear_height_status: measured
 # Straight rise left in the square fold after the bend radii are taken out.
 formed_riser_mm: 1.2
-unassigned_readings_mm: [11.67, 17.24]
+unassigned_readings_mm: [11.67, 17.24, 23.74]
 center_hole_diameter_mm: 3.3
 countersink_major_diameter_mm: 6.5
 countersink_angle_deg: 90.0

@@ -7,7 +7,7 @@ Unverified dimensions: bend_angle_deg, ear_offset_mm, inside_bend_radius_mm.
 Measure those on the stock bar, update the cooler YAML, and rebuild before ordering.
 Formed end-hole span: 65.000 mm. This is the motherboard pitch the bar spans.
 Center-hole spacing: 23.400 mm. This bolts to the heatsink and does not change.
-Flat blank: 82.460 x 38.190 mm.
+Flat blank: 81.335 x 33.043 mm.
 The flat hole distance is longer than the formed span because of the bend allowance.
 Bend: 4 (two each side). The flat blank is a dogleg. Each arm is cut at an angle in the plane of the web, then the end folds square and the ear rises.
 Plan angle: 140.000 deg included, 40.000 deg turn. Ear holes sit 11.800 mm off the web.

@@ -53,7 +53,7 @@ def write_pdf(
         f"Distance between the two bars, set by the heatsink: {_mm(layout.orthogonal_pitch_mm)} mm",
         f"Thickness: {_mm(layout.thickness_mm)} mm",
         f"Web width: {_mm(layout.web_width_mm)} mm",
-        f"Ear diameter: {_mm(layout.ear_diameter_mm)} mm",
+        f"Bar width: {_mm(layout.web_width_mm)} mm, including the rounded ends",
         f"Plan turn before each end: {_mm(layout.included_bend_deg)} deg included, "
         f"{_mm(layout.bend_angle_deg)} deg away from the web",
         f"Ear offset from the web centerline: {_mm(layout.ear_offset_mm)} mm",

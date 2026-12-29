@@ -45,7 +45,8 @@ def test_shop_files_for_the_stock_and_gen8_bars(tmp_path: Path):
         assert manifest["ear_height_mm"] == pytest.approx(6.22)
         assert manifest["end_fold_deg"] == pytest.approx(90)
         assert manifest["included_bend_deg"] == pytest.approx(140)
-        assert manifest["ear_diameter_mm"] == pytest.approx(23.74)
+        assert manifest["ear_diameter_mm"] == pytest.approx(14.39)
+        assert manifest["web_width_mm"] == pytest.approx(manifest["ear_diameter_mm"])
         assert manifest["web_width_mm"] == pytest.approx(14.39)
 
         dxf = ezdxf.readfile(directory / "bracket-flat.dxf")

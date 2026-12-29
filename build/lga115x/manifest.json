@@ -27,8 +27,8 @@
   "ear_height_mm": 6.22,
   "ear_offset_mm": 11.8,
   "x_kink_mm": 23.4373,
-  "flat_length_mm": 92.46,
-  "flat_width_mm": 38.1903,
+  "flat_length_mm": 91.335,
+  "flat_width_mm": 33.0434,
   "thickness_mm": 3.175,
   "bend_angle_deg": 40.0,
   "included_bend_deg": 140.0,
@@ -82,7 +82,7 @@
   "x_tangent_mm": 23.4373,
   "flange_mm": 7.9293,
   "web_width_mm": 14.39,
-  "ear_diameter_mm": 23.74,
+  "ear_diameter_mm": 14.39,
   "holes": [
     {
       "role": "center",

@@ -105,8 +105,8 @@ class Layout:
 
     @property
     def ear_radius_mm(self) -> float:
-        """End radius of the ear. Capped by the flange so the arc clears the bend."""
-        return min(self.ear_diameter_mm / 2, self.flange_mm)
+        """Semicircle radius of the rounded end. The end stays as wide as the web."""
+        return self.web_width_mm / 2
 
     @property
     def bend_flat_x_mm(self) -> float:
@@ -276,8 +276,8 @@ def solve(
         raise ValueError("End fold must be between 0 and 90 degrees.")
     if min(thickness_mm, web_width_mm, ear_diameter_mm, inside_bend_radius_mm) <= 0:
         raise ValueError("Thickness, width, ear diameter, and bend radius must be positive.")
-    if ear_diameter_mm + 1e-9 < web_width_mm:
-        raise ValueError("Ear diameter must be at least the web width.")
+    if abs(ear_diameter_mm - web_width_mm) > 1e-6:
+        raise ValueError("The bar keeps one width. Ear diameter must match the web width.")
     if k_factor <= 0 or k_factor >= 1:
         raise ValueError("K-factor must be between 0 and 1.")
 

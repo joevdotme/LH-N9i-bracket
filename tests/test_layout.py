@@ -133,8 +133,8 @@ def test_stock_and_gen8_lift_folds_clear_the_die():
     assert cooler["end_fold_deg"] == 90
     assert cooler["ear_height_mm"] == pytest.approx(6.22)
     assert cooler["web_width_mm"] == pytest.approx(14.39)
-    assert cooler["ear_diameter_mm"] == pytest.approx(23.74)
-    assert layout.ear_diameter_mm > layout.web_width_mm
+    assert cooler["ear_diameter_mm"] == pytest.approx(cooler["web_width_mm"])
+    assert layout.ear_diameter_mm == pytest.approx(layout.web_width_mm)
     assert layout.holes_for("ear")[0].plan_z_mm == pytest.approx(
         layout.holes_for("center")[0].plan_z_mm + 6.22
     )

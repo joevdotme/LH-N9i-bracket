@@ -88,7 +88,7 @@ def _straight_solid(x: float, z: float, heading_deg: float, length: float, thick
 def _ear_solid(layout: Layout, start_x: float, mid_z: float):
     """Flat ear pad, parallel to the web, with the tap hole already cut."""
     thickness = layout.thickness_mm
-    width = layout.ear_diameter_mm
+    width = layout.web_width_mm
     radius = layout.ear_radius_mm
     hole_x = layout.formed_arm_mm
     start = start_x - _OVERLAP_MM

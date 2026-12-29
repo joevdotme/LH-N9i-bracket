@@ -81,7 +81,7 @@ def check(
     edge_features = (
         ("countersink rim", layout.countersink_major_diameter_mm / 2, layout.web_width_mm),
         ("center hole", layout.center_hole_diameter_mm / 2, layout.web_width_mm),
-        ("tapped hole", layout.ear_hole_diameter_mm / 2, layout.ear_diameter_mm),
+        ("tapped hole", layout.ear_hole_diameter_mm / 2, layout.web_width_mm),
     )
     for name, radius, blank_width in edge_features:
         margin = blank_width / 2 - radius

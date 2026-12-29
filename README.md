@@ -76,15 +76,14 @@ The two bars mount on opposite sides of the heatsink. Each bar's ends angle away
 The stock bar was measured with calipers:
 
 - `center_spacing_mm` — 23.40 mm between the countersunk holes.
-- `web_width_mm` — 14.39 mm across the center section.
-- `ear_diameter_mm` — 23.74 mm across each ear. The ears are wider than the web.
+- `web_width_mm` — 14.39 mm. The whole bar keeps this width, including the angled arms and the rounded ends.
 - `included_bend_deg` — about 140°. Each arm turns in the plane of the web, away from the heatsink. The angle is still marked assumed. Two bars on one heatsink put the four ends in an X, matching the cooler hole pattern.
 - `ear_offset_mm` — 11.8 mm from the web centerline to each ear hole, on the same side of the bar. The plan photo reads about 10 mm. The larger offset keeps the square folds on the angled arm. It is still marked assumed.
 - `end_fold_deg` — 90°. Each end folds square, so the ear pad stays parallel to the web.
 - `ear_height_mm` — 6.22 mm from the web to the raised ear pad.
 - `inside_bend_radius_in` — 0.125 in, the published SendCutSend radius for 5052 H32 at 0.125 in. The formed model uses a smaller radius so the square fold lands on the 6.22 mm rise.
 
-The 95.58 mm tip-to-tip length and the 20.26 mm ear length are recorded on the cooler preset. Two other caliper readings, 11.67 mm and 17.24 mm, are not yet assigned to a model field. The flat blank is a dogleg: each arm turns about 40° off the web, then the end folds square. The ear pad stays parallel to the web and sits 6.22 mm above it. The ear is 23.74 mm wide. The second bar is the same part turned 180°.
+The 95.58 mm tip-to-tip length and the 20.26 mm ear length are recorded on the cooler preset. Three other caliper readings, 11.67 mm, 17.24 mm, and 23.74 mm, are not yet assigned to a model field. The flat blank is a dogleg: each arm turns about 40° off the web, then the end folds square. The arm edges stay parallel, and the bar keeps the 14.39 mm web width through the turn, the lift, and the rounded ends. The ear pad stays parallel to the web and sits 6.22 mm above it. The second bar is the same part turned 180°.
 
 Two things the stock screws care about:
 
