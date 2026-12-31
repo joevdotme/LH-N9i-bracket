@@ -26,9 +26,13 @@ def _header(layout: Layout, *, chipset: str, order_ready: bool, unverified: list
             f"Center-hole spacing: {_mm(layout.center_spacing_mm)} mm. This bolts to the heatsink and does not change.",
             f"Flat blank: {_mm(layout.flat_length_mm)} x {_mm(layout.flat_width_mm)} mm.",
             "The flat hole distance is longer than the formed span because of the bend allowance.",
-            f"Bend: 2 (one each side), {_mm(layout.bend_angle_deg)} deg, ears down.",
+            "Bend: 4 (two each side). The flat blank is a dogleg. Each arm is cut at an angle in the plane of the web, then the end folds square and the ear rises.",
+            f"Plan angle: {_mm(layout.included_bend_deg)} deg included, "
+            f"{_mm(layout.bend_angle_deg)} deg turn. Ear holes sit {_mm(layout.ear_offset_mm)} mm off the web.",
+            f"End fold: {_mm(layout.end_fold_deg)} deg. Ear pad parallel to the web, "
+            f"raised {_mm(layout.ear_height_mm)} mm.",
             f"Inside bend radius modeled: {_mm(layout.inside_bend_radius_mm)} mm. K-factor {_mm(layout.k_factor)}.",
-            f"Ear-hole axis is perpendicular to the ear, {_mm(layout.bend_angle_deg)} deg from vertical.",
+            "Ear-hole axis is perpendicular to the ear pad and vertical.",
             f"Sheet thickness {_mm(layout.thickness_mm)} mm is thicker than the stock stamping. "
             "Check NH-L9i NM-IBT4 screw engagement before ordering.",
         ]
@@ -57,9 +61,9 @@ def sendcutsend_quote(
             "Preferred upload: bracket-flat.dxf",
             "Alternate upload: bracket.step",
             "Units: millimeters",
-            "Dashed lines in the DXF are bend centers. Confirm 2 bends, ears down, in the 3D preview.",
-            "If the catalog bend radius for 5052 H32 at 0.125 in differs from the modeled radius, "
-            "update materials/sendcutsend-5052-0125.yaml and rebuild.",
+            "Dashed lines in the DXF are bend centers. Confirm 4 bends, the plan dogleg, and flat ear pads in the 3D preview.",
+            "The modeled inside radius is smaller than the published 0.125 in shop radius, "
+            "so the square fold can land on the 6.22 mm ear rise. A shop-formed bar will open that rise.",
             "",
             "Holes in the file are plain through-holes. Select the services below; do not expect threads or countersinks in the CAD.",
             f"Inner pair, {_mm(layout.center_spacing_mm)} mm apart: 90 degree countersink for M3.",
@@ -98,8 +102,8 @@ def pcbway_quote(
             "Material: mild steel (change this on the form if you want stainless or aluminum)",
             f"Thickness: {_mm(layout.thickness_mm)} mm",
             "Files: bracket.step (one formed solid, plain holes), bracket-flat.dxf, bracket-drawing.pdf",
-            "The STEP was modeled with the SendCutSend 5052 0.125 in bend radius. "
-            "Accept the shop radius or rebuild after editing the material preset.",
+            "The STEP uses a formed radius small enough for the 6.22 mm square fold. "
+            "The published SendCutSend 5052 0.125 in radius is larger and will open that rise.",
             "",
             "Do your parts need threads? Yes.",
             f"  2 x M3 x 0.5 through tap on the outer holes (formed span {_mm(layout.span_mm)} mm).",
@@ -113,7 +117,8 @@ def pcbway_quote(
             f"  Depth: {_mm(dfm.countersink_depth_mm)} mm.",
             f"  Side: {countersink_side.strip()}",
             "",
-            f"Bends: 2 x {_mm(layout.bend_angle_deg)} deg, inside radius {_mm(layout.inside_bend_radius_mm)} mm, ears down.",
+            f"Bends: 4, end folds {_mm(layout.end_fold_deg)} deg, inside radius {_mm(layout.inside_bend_radius_mm)} mm, ear pads parallel to the web.",
+            f"Plan turn: {_mm(layout.included_bend_deg)} deg included. The arms angle away from the web.",
         ]
     )
     if warnings:

@@ -32,6 +32,7 @@ def check(
     bend_clearance_mm: float,
     min_feature_to_edge_mm: float,
     countersink_depth_fraction: float,
+    min_joggle_mm: float | None = None,
 ) -> DfmReport:
     errors: list[str] = []
     depth = countersink_depth_mm(
@@ -48,8 +49,11 @@ def check(
         )
 
     gaps: list[float] = []
-    bend_xs = (-layout.bend_flat_x_mm, layout.bend_flat_x_mm)
-    for bend_x in bend_xs:
+    bend_centers = []
+    for side, sign in (("left", -1.0), ("right", 1.0)):
+        for bend in layout.bends:
+            bend_centers.append((side, sign * bend.flat_x_mm, bend.flat_y_mm))
+    for _side, bend_x, bend_y in bend_centers:
         for hole in layout.holes:
             if hole.operation == "countersink":
                 feature_radius = layout.countersink_major_diameter_mm / 2
@@ -57,7 +61,7 @@ def check(
             else:
                 feature_radius = hole.diameter_mm / 2
                 feature = "tapped hole"
-            gap = abs(hole.flat_x_mm - bend_x) - feature_radius
+            gap = math.hypot(hole.flat_x_mm - bend_x, hole.flat_y_mm - bend_y) - feature_radius
             gaps.append(gap)
             if gap < bend_clearance_mm - 1e-6:
                 errors.append(
@@ -65,10 +69,19 @@ def check(
                     f"The minimum is {bend_clearance_mm:.3f} mm."
                 )
 
+    right_bends = layout.bends
+    for left, right in zip(right_bends, right_bends[1:]):
+        spacing = math.hypot(right.flat_x_mm - left.flat_x_mm, right.flat_y_mm - left.flat_y_mm)
+        if min_joggle_mm is not None and spacing < min_joggle_mm - 1e-6:
+            errors.append(
+                f"Bend lines are {spacing:.3f} mm apart. "
+                f"The minimum joggle spacing is {min_joggle_mm:.3f} mm."
+            )
+
     edge_features = (
         ("countersink rim", layout.countersink_major_diameter_mm / 2, layout.web_width_mm),
         ("center hole", layout.center_hole_diameter_mm / 2, layout.web_width_mm),
-        ("tapped hole", layout.ear_hole_diameter_mm / 2, layout.ear_diameter_mm),
+        ("tapped hole", layout.ear_hole_diameter_mm / 2, layout.web_width_mm),
     )
     for name, radius, blank_width in edge_features:
         margin = blank_width / 2 - radius
@@ -78,12 +91,16 @@ def check(
                 f"blank. The minimum is {min_feature_to_edge_mm:.3f} mm."
             )
 
-    if layout.x_tangent_mm <= 0:
-        errors.append("The bend consumed the whole web. Increase the span or reduce the ear.")
-    if abs(layout.bend_flat_x_mm) >= abs(layout.flat_hole_x_mm) - 1e-6:
+    if layout.x_kink_mm <= 0:
+        errors.append("The plan turn consumed the whole web. Increase the span or reduce the ear.")
+    last = layout.bends[-1]
+    hole = layout.holes_for("ear")[1]
+    if math.hypot(hole.flat_x_mm - last.flat_x_mm, hole.flat_y_mm - last.flat_y_mm) <= layout.ear_radius_mm:
         errors.append("A bend line sits on the rounded ear instead of the straight section.")
     if layout.flange_mm <= layout.ear_hole_diameter_mm / 2:
         errors.append("The tapped hole runs into the bend instead of sitting on the ear.")
+    if layout.straight_mm <= 0:
+        errors.append("The angled arm has no straight length before the lift.")
 
     return DfmReport(
         ok=not errors,
