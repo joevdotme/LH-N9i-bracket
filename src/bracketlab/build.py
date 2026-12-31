@@ -9,7 +9,7 @@ from pathlib import Path
 from bracketlab.dfm import DfmError, DfmReport, check
 from bracketlab.export_dxf import write_dxf
 from bracketlab.export_pdf import write_pdf
-from bracketlab.export_step import write_step
+from bracketlab.export_step import write_step, write_stl
 from bracketlab.layout import INCH_MM, Layout, choose_span, formed_radius_for_rise, pattern_warnings, solve
 from bracketlab.load import load_chipset, load_cooler, load_material, repo_root
 from bracketlab.quotes import pcbway_quote, sendcutsend_quote
@@ -67,7 +67,12 @@ def _unverified(
     return [name for name, status in fields if status not in _VERIFIED]
 
 
-def build_job(options: BuildOptions) -> BuildResult:
+def preset_layout(chipset: str, *, cooler: str = "nh-l9i", root: Path | None = None) -> Layout:
+    """Solve one chipset from the checked-in presets, with no overrides."""
+    return build_job_layout(BuildOptions(chipset=chipset, cooler=cooler, root=root))
+
+
+def build_job_layout(options: BuildOptions) -> Layout:
     root = options.root or repo_root()
     chipset = load_chipset(root, options.chipset)
     cooler = load_cooler(root, options.cooler)
@@ -86,23 +91,20 @@ def build_job(options: BuildOptions) -> BuildResult:
     else:
         span = options.span
 
-    center_status = "override" if options.center is not None else _status(cooler, "center_spacing_status", "assumed")
     center = options.center if options.center is not None else float(cooler["center_spacing_mm"])
     preset_thickness = float(material["thickness_in"]) * INCH_MM
     thickness = options.thickness if options.thickness is not None else preset_thickness
     if cooler.get("ear_height_mm") is None:
         ear_height = None
-        ear_status = "derived"
     else:
         ear_height = float(cooler["ear_height_mm"])
-        ear_status = _status(cooler, "ear_height_status", "assumed")
 
     if ear_height is None:
         raise ValueError("coolers/nh-l9i.yaml needs ear_height_mm, the measured rise of each ear.")
     included = float(cooler.get("included_bend_deg", 140.0))
     riser = float(cooler.get("formed_riser_mm", 1.2))
     formed_radius = formed_radius_for_rise(ear_height, thickness, riser)
-    layout = solve(
+    return solve(
         span_mm=span,
         center_spacing_mm=center,
         orthogonal_pitch_mm=orthogonal,
@@ -123,6 +125,35 @@ def build_job(options: BuildOptions) -> BuildResult:
         ear_offset_mm=float(cooler.get("ear_offset_mm", 10.1)),
         riser_mm=riser,
     )
+
+
+def build_job(options: BuildOptions) -> BuildResult:
+    root = options.root or repo_root()
+    chipset = load_chipset(root, options.chipset)
+    cooler = load_cooler(root, options.cooler)
+    material = load_material(root)
+
+    if (options.span_x is None) ^ (options.span_y is None):
+        raise ValueError("SPAN_X and SPAN_Y must be set together.")
+    holes = (
+        (options.span_x, options.span_y)
+        if options.span_x is not None and options.span_y is not None
+        else chipset["holes_mm"]
+    )
+    orthogonal = options.orthogonal if options.orthogonal is not None else float(cooler["orthogonal_pitch_mm"])
+    if options.span is None:
+        span = choose_span(holes, orthogonal)
+    else:
+        span = options.span
+
+    center_status = "override" if options.center is not None else _status(cooler, "center_spacing_status", "assumed")
+    preset_thickness = float(material["thickness_in"]) * INCH_MM
+    if cooler.get("ear_height_mm") is None:
+        ear_status = "derived"
+    else:
+        ear_status = _status(cooler, "ear_height_status", "assumed")
+
+    layout = build_job_layout(options)
     warnings = pattern_warnings(holes, layout.span_mm, layout.orthogonal_pitch_mm)
     if options.thickness is not None and abs(options.thickness - preset_thickness) > 1e-6:
         warnings.append(
@@ -158,6 +189,7 @@ def build_job(options: BuildOptions) -> BuildResult:
     title = f"NH-L9i bar — {options.chipset}"
     write_dxf(layout, directory / "bracket-flat.dxf")
     write_step(layout, directory / "bracket.step")
+    write_stl(layout, directory / "bracket.stl")
     write_pdf(
         layout,
         directory / "bracket-drawing.pdf",
@@ -278,6 +310,7 @@ def _manifest(
         "tap": cooler.get("tap"),
         "files": [
             "bracket.step",
+            "bracket.stl",
             "bracket-flat.dxf",
             "bracket-drawing.pdf",
             "quote-sendcutsend.txt",

@@ -6,7 +6,9 @@ import argparse
 import sys
 from pathlib import Path
 
-from bracketlab.build import BuildOptions, build_job
+from bracketlab.build import BuildOptions, build_job, preset_layout
+from bracketlab.export_compare import write_compare
+from bracketlab.export_step import write_stl
 from bracketlab.dfm import DfmError
 from bracketlab.layout import FitError
 
@@ -28,11 +30,21 @@ def build_parser() -> argparse.ArgumentParser:
     build.add_argument("--orthogonal", type=float)
     build.add_argument("--thickness", type=float)
     build.add_argument("--out", type=Path, default=Path("build"))
+    stl = sub.add_parser("stl", help="Write a printable STL of the formed bar")
+    stl.add_argument("--chipset", required=True)
+    stl.add_argument("--cooler", default="nh-l9i")
+    stl.add_argument("--out", type=Path, default=Path("build"))
+    compare = sub.add_parser("compare", help="Draw the stock bar beside the Gen8 bar")
+    compare.add_argument("--out", type=Path, default=Path("build"))
     return parser
 
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
+    if args.command == "stl":
+        return _write_stl(args)
+    if args.command == "compare":
+        return _write_compare(args)
     if args.command != "build":
         return 2
     options = BuildOptions(
@@ -68,4 +80,33 @@ def main(argv: list[str] | None = None) -> int:
     for warning in result.warnings:
         print(f"warning: {warning}")
     print(f"wrote {result.directory}/")
+    return 0
+
+
+def _write_stl(args: argparse.Namespace) -> int:
+    try:
+        layout = preset_layout(args.chipset, cooler=args.cooler)
+    except (FitError, ValueError, FileNotFoundError) as exc:
+        print(str(exc), file=sys.stderr)
+        return 1
+    path = args.out / args.chipset / "bracket.stl"
+    write_stl(layout, path)
+    print(f"wrote {path}")
+    return 0
+
+
+def _write_compare(args: argparse.Namespace) -> int:
+    try:
+        stock = preset_layout("lga115x")
+        gen8 = preset_layout("hp-microserver-gen8")
+    except (FitError, ValueError, FileNotFoundError) as exc:
+        print(str(exc), file=sys.stderr)
+        return 1
+    path = args.out / "compare-stock-gen8.pdf"
+    write_compare(stock, gen8, path)
+    print(f"stock span: {_mm(stock.span_mm)} mm")
+    print(f"gen8 span: {_mm(gen8.span_mm)} mm")
+    print(f"shortening: {_mm(stock.span_mm - gen8.span_mm)} mm")
+    print(f"heatsink holes: {_mm(stock.center_spacing_mm)} mm")
+    print(f"wrote {path}")
     return 0

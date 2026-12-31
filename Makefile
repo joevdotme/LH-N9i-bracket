@@ -8,7 +8,7 @@ CHIPSET ?= lga115x
 COOLER ?= nh-l9i
 OUT ?= build
 
-.PHONY: bracket brackets test
+.PHONY: bracket brackets stl compare test
 
 ARGS := --chipset $(CHIPSET) --cooler $(COOLER) --out $(OUT)
 ifneq ($(CENTER),)
@@ -36,6 +36,14 @@ bracket:
 brackets:
 	$(MAKE) bracket CHIPSET=lga115x CENTER= SPAN= SPAN_X= SPAN_Y= ORTHOGONAL= THICKNESS=
 	$(MAKE) bracket CHIPSET=hp-microserver-gen8 CENTER= SPAN= SPAN_X= SPAN_Y= ORTHOGONAL= THICKNESS=
+	$(MAKE) compare
+
+stl:
+	$(PYTHON) -m bracketlab stl --chipset lga115x --out $(OUT)
+	$(PYTHON) -m bracketlab stl --chipset hp-microserver-gen8 --out $(OUT)
+
+compare:
+	$(PYTHON) -m bracketlab compare --out $(OUT)
 
 test:
 	$(PYTHON) -m pytest -q

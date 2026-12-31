@@ -5,7 +5,7 @@ from __future__ import annotations
 import math
 from pathlib import Path
 
-from build123d import Box, Cylinder, Plane, Polygon, Pos, Rot, extrude, export_step, mirror
+from build123d import Box, Cylinder, Plane, Polygon, Pos, Rot, extrude, export_step, export_stl, mirror
 
 from bracketlab.layout import Layout, arc_travel_mm
 from bracketlab.stamp import EXPORT_TIMESTAMP
@@ -16,11 +16,23 @@ _BEND_STEPS = 24
 
 
 def write_step(layout: Layout, path: Path) -> None:
+    solid = _one_solid(layout)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    export_step(solid, path, timestamp=EXPORT_TIMESTAMP)
+
+
+def write_stl(layout: Layout, path: Path) -> None:
+    """Printable mesh of the formed bar, in millimetres."""
+    solid = _one_solid(layout)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    export_stl(solid, path, tolerance=0.05, angular_tolerance=0.2)
+
+
+def _one_solid(layout: Layout):
     solid = formed_solid(layout)
     if len(solid.solids()) != 1:
         raise RuntimeError(f"Expected one solid, got {len(solid.solids())}.")
-    path.parent.mkdir(parents=True, exist_ok=True)
-    export_step(solid, path, timestamp=EXPORT_TIMESTAMP)
+    return solid
 
 
 def formed_solid(layout: Layout):

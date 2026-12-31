@@ -140,6 +140,7 @@
   "tap": "M3x0.5",
   "files": [
     "bracket.step",
+    "bracket.stl",
     "bracket-flat.dxf",
     "bracket-drawing.pdf",
     "quote-sendcutsend.txt",

@@ -16,6 +16,7 @@ Each command writes `build/<chipset>/`:
 | File | What it is |
 | --- | --- |
 | `bracket.step` | Formed solid, uniform thickness, plain holes |
+| `bracket.stl` | Printable mesh of the formed bar, in millimetres |
 | `bracket-flat.dxf` | Flat blank. Dashed lines are bend centers |
 | `bracket-drawing.pdf` | Hole table and flat view |
 | `quote-sendcutsend.txt` | Paste into a SendCutSend quote |
@@ -41,7 +42,15 @@ make bracket CHIPSET=lga115x
 make bracket CHIPSET=hp-microserver-gen8
 ```
 
-Each one runs `python3 -m bracketlab build --chipset <name> --cooler nh-l9i --out build` and fills `build/<chipset>/` with `bracket.step`, `bracket-flat.dxf`, `bracket-drawing.pdf`, `quote-sendcutsend.txt`, `quote-pcbway.txt`, and `manifest.json`. The STEP files are about 1.2 MB, so they are stored in git directly.
+Each one runs `python3 -m bracketlab build --chipset <name> --cooler nh-l9i --out build` and fills `build/<chipset>/` with `bracket.step`, `bracket.stl`, `bracket-flat.dxf`, `bracket-drawing.pdf`, `quote-sendcutsend.txt`, `quote-pcbway.txt`, and `manifest.json`. The STEP files are about 1.2 MB, so they are stored in git directly.
+
+`make stl` writes the two printable meshes without rebuilding the other shop files:
+
+```
+make stl
+```
+
+`make compare` writes `build/compare-stock-gen8.pdf`. The Gen8 bar is 10 mm shorter than the stock bar: each arm loses 5 mm, and the heatsink holes stay 23.40 mm apart. `make brackets` writes that drawing after the two bars.
 
 ## Other hole patterns
 

@@ -1,6 +1,7 @@
 import filecmp
 import json
 import os
+import struct
 import subprocess
 import sys
 from pathlib import Path
@@ -17,6 +18,18 @@ def _build(tmp_path: Path, chipset: str, **kwargs):
     return build_job(BuildOptions(chipset=chipset, out=tmp_path, root=ROOT, **kwargs))
 
 
+def _stl_x_span(path: Path) -> float:
+    data = path.read_bytes()
+    triangles = struct.unpack_from("<I", data, 80)[0]
+    xs = []
+    offset = 84
+    for _ in range(triangles):
+        values = struct.unpack_from("<12fH", data, offset)
+        xs.extend(values[3 + vertex * 3] for vertex in range(3))
+        offset += 50
+    return max(xs) - min(xs)
+
+
 def test_shop_files_for_the_stock_and_gen8_bars(tmp_path: Path):
     for chipset, span in (("lga115x", 75), ("hp-microserver-gen8", 65)):
         result = _build(tmp_path, chipset)
@@ -26,6 +39,7 @@ def test_shop_files_for_the_stock_and_gen8_bars(tmp_path: Path):
         directory = tmp_path / chipset
         for name in (
             "bracket.step",
+            "bracket.stl",
             "bracket-flat.dxf",
             "bracket-drawing.pdf",
             "quote-sendcutsend.txt",
@@ -60,6 +74,14 @@ def test_shop_files_for_the_stock_and_gen8_bars(tmp_path: Path):
         expected = sorted((round(hole.flat_x_mm, 3), round(hole.flat_y_mm, 3)) for hole in result.layout.holes)
         assert drawn == expected
         assert (directory / "bracket-drawing.pdf").read_bytes().startswith(b"%PDF")
+        stl = (directory / "bracket.stl").read_bytes()
+        assert len(stl) > 84
+        triangles = int.from_bytes(stl[80:84], "little")
+        assert triangles > 0
+        assert _stl_x_span(directory / "bracket.stl") == pytest.approx(
+            result.layout.span_mm + result.layout.web_width_mm,
+            abs=0.05,
+        )
 
         sendcutsend = (directory / "quote-sendcutsend.txt").read_text()
         pcbway = (directory / "quote-pcbway.txt").read_text()
@@ -117,6 +139,7 @@ def test_lga1700_refuses_until_span_or_orthogonal_is_set(tmp_path: Path):
 def test_checked_in_shop_files_match_a_rebuild(tmp_path: Path):
     names = (
         "bracket.step",
+        "bracket.stl",
         "bracket-flat.dxf",
         "bracket-drawing.pdf",
         "quote-sendcutsend.txt",
@@ -130,6 +153,45 @@ def test_checked_in_shop_files_match_a_rebuild(tmp_path: Path):
             checked_in = ROOT / "build" / chipset / name
             assert checked_in.is_file(), checked_in
             assert filecmp.cmp(fresh, checked_in, shallow=False), f"{chipset}/{name}"
+
+
+def test_gen8_bar_is_10_mm_shorter_and_keeps_the_heatsink_holes(tmp_path: Path):
+    stock = _build(tmp_path, "lga115x")
+    gen8 = _build(tmp_path, "hp-microserver-gen8")
+    assert gen8.layout.span_mm == pytest.approx(stock.layout.span_mm - 10)
+    assert gen8.layout.arm_mm == pytest.approx(stock.layout.arm_mm - 5)
+    assert gen8.layout.center_spacing_mm == pytest.approx(stock.layout.center_spacing_mm)
+    stock_centers = stock.layout.holes_for("center")
+    gen8_centers = gen8.layout.holes_for("center")
+    assert gen8_centers[0].plan_x_mm == pytest.approx(stock_centers[0].plan_x_mm)
+    assert gen8_centers[1].plan_x_mm == pytest.approx(stock_centers[1].plan_x_mm)
+    assert gen8.layout.flat_length_mm == pytest.approx(stock.layout.flat_length_mm - 10)
+    stock_stl = _stl_x_span(tmp_path / "lga115x" / "bracket.stl")
+    gen8_stl = _stl_x_span(tmp_path / "hp-microserver-gen8" / "bracket.stl")
+    assert gen8_stl == pytest.approx(stock_stl - 10, abs=0.05)
+
+    stl = subprocess.run(
+        [sys.executable, "-m", "bracketlab", "stl", "--chipset", "hp-microserver-gen8", "--out", str(tmp_path / "stl-only")],
+        cwd=ROOT,
+        env={**os.environ, "PYTHONPATH": str(ROOT / "src")},
+        capture_output=True,
+        text=True,
+    )
+    assert stl.returncode == 0, stl.stderr
+    assert (tmp_path / "stl-only" / "hp-microserver-gen8" / "bracket.stl").stat().st_size > 84
+
+    compare = subprocess.run(
+        [sys.executable, "-m", "bracketlab", "compare", "--out", str(tmp_path)],
+        cwd=ROOT,
+        env={**os.environ, "PYTHONPATH": str(ROOT / "src")},
+        capture_output=True,
+        text=True,
+    )
+    assert compare.returncode == 0, compare.stderr
+    assert "shortening: 10.000 mm" in compare.stdout
+    assert (tmp_path / "compare-stock-gen8.pdf").read_bytes().startswith(b"%PDF")
+    checked_in = ROOT / "build" / "compare-stock-gen8.pdf"
+    assert filecmp.cmp(tmp_path / "compare-stock-gen8.pdf", checked_in, shallow=False)
 
 
 def test_lga1700_span_override_still_builds(tmp_path: Path):
